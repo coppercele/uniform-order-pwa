@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="学生服受注書">
+  <meta name="theme-color" content="#1e293b">
+  <title>販売表 学生服受注書</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- 上部ツールバー（印刷時は非表示） -->
+  <header class="toolbar no-print">
+    <div class="toolbar-left">
+      <span class="app-badge">ナカムラスポーツ</span>
+      <button type="button" id="btnNewOrder" class="tool-btn">新規伝票</button>
+      <button type="button" id="btnSaveOrder" class="tool-btn tool-btn-primary">保存</button>
+      <button type="button" id="btnHistory" class="tool-btn">履歴 <span id="historyCount" class="count-pill">0</span></button>
+    </div>
+    <div class="toolbar-right">
+      <button type="button" id="btnMasterSettings" class="tool-btn">学校・価格設定</button>
+      <button type="button" id="btnPrint" class="tool-btn tool-btn-accent">印刷 / PDF</button>
+    </div>
+  </header>
+
+  <!-- 伝票本体 -->
+  <main class="sheet-wrapper">
+    <div class="order-sheet" id="orderSheet">
+      <!-- メイン入力エリア（左・中・右の3列側） -->
+      <div class="sheet-main">
+        <!-- ヘッダー部 -->
+        <div class="sheet-title-row">
+          <div class="sheet-title">販売表　　学生服受注書</div>
+        </div>
+
+        <div class="sheet-header-grid">
+          <!-- 左上：学校名・氏名・TEL -->
+          <div class="header-customer">
+            <div class="field-line">
+              <label for="schoolSelect">学校名</label>
+              <div class="school-input-wrap">
+                <select id="schoolSelect" class="school-select" aria-label="学校を選択"></select>
+                <input type="text" id="schoolCustomInput" class="line-input school-custom-input hidden" placeholder="学校名を入力">
+              </div>
+              <span class="suffix">中学校</span>
+            </div>
+            <div class="field-line">
+              <label for="customerName">氏名(苗字)</label>
+              <input type="text" id="customerName" class="line-input" placeholder="タップして入力" autocomplete="off">
+              <span class="suffix">様</span>
+            </div>
+            <div class="field-line">
+              <label for="customerTel">TEL</label>
+              <input type="tel" id="customerTel" class="line-input" placeholder="0930-00-0000" autocomplete="off">
+            </div>
+          </div>
+
+          <!-- 中央上：型 1 2 -->
+          <div class="header-type">
+            <span class="type-label">型</span>
+            <div class="type-choices">
+              <button type="button" class="circle-toggle big-num" data-group="kata" data-value="1">1</button>
+              <button type="button" class="circle-toggle big-num" data-group="kata" data-value="2">2</button>
+            </div>
+          </div>
+
+          <!-- 右上：NO・日付 -->
+          <div class="header-meta">
+            <div class="field-line no-line">
+              <label for="orderNo">NO</label>
+              <input type="text" id="orderNo" class="line-input mono-input" placeholder="001" autocomplete="off">
+            </div>
+            <div class="date-line">
+              <input type="number" id="orderMonth" class="date-num" min="1" max="12" inputmode="numeric">
+              <span>月</span>
+              <input type="number" id="orderDay" class="date-num" min="1" max="31" inputmode="numeric">
+              <span>日</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3列テーブルエリア -->
+        <div class="columns-grid">
+          <!-- 左列：冬服・夏服 -->
+          <section class="col-box">
+            <table class="slip-table" id="leftTable">
+              <thead>
+                <tr>
+                  <th class="col-name">品　名</th>
+                  <th class="col-size">サイズ</th>
+                  <th class="col-qty">数量</th>
+                  <th class="col-price">価　格</th>
+                </tr>
+              </thead>
+              <tbody id="leftTableBody"></tbody>
+            </table>
+          </section>
+
+          <!-- 中央列：体操服＋卒業式・代金 -->
+          <section class="col-box col-center-wrap">
+            <table class="slip-table" id="centerTable">
+              <thead>
+                <tr>
+                  <th class="col-name">品　名</th>
+                  <th class="col-size">サイズ</th>
+                  <th class="col-qty">数量</th>
+                  <th class="col-price">価　格</th>
+                </tr>
+              </thead>
+              <tbody id="centerTableBody"></tbody>
+            </table>
+
+            <div class="center-bottom-flags">
+              <div class="flag-block">
+                <div class="flag-title">卒業式</div>
+                <div class="flag-options">
+                  <button type="button" class="circle-toggle" data-group="graduation" data-value="要">要</button>
+                  <span class="dot-sep">・</span>
+                  <button type="button" class="circle-toggle" data-group="graduation" data-value="不要">不要</button>
+                </div>
+              </div>
+              <div class="flag-block">
+                <div class="flag-title">代　金</div>
+                <div class="flag-options">
+                  <button type="button" class="circle-toggle" data-group="payment" data-value="未">未</button>
+                  <span class="dot-sep">・</span>
+                  <button type="button" class="circle-toggle" data-group="payment" data-value="済">済</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 右列：総合計・小物 -->
+          <section class="col-box">
+            <table class="slip-table right-table" id="rightTable">
+              <thead>
+                <tr>
+                  <th class="col-right-name">品　名</th>
+                  <th class="col-right-amount">金　額</th>
+                </tr>
+              </thead>
+              <tbody id="rightTableBody"></tbody>
+            </table>
+          </section>
+        </div>
+      </div>
+
+      <!-- 右端：切り取り線＆お客様控え欄 -->
+      <aside class="sheet-stub" aria-label="控え欄">
+        <div class="stub-inner">
+          <div class="stub-flags">
+            <div class="stub-flag-pair">
+              <span class="stub-label">卒業式</span>
+              <span class="stub-val">
+                <span id="stubGradReq" class="stub-opt">要</span>・<span id="stubGradNo" class="stub-opt">不要</span>
+              </span>
+            </div>
+            <div class="stub-flag-pair">
+              <span class="stub-label">代金</span>
+              <span class="stub-val">
+                <span id="stubPayUnpaid" class="stub-opt">未</span>・<span id="stubPayPaid" class="stub-opt">済</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="stub-customer">
+            <div class="stub-line"><span id="stubSchool" class="stub-fill"></span><span class="stub-unit">中学校</span></div>
+            <div class="stub-line"><span id="stubName" class="stub-fill"></span><span class="stub-unit">様</span></div>
+          </div>
+
+          <div class="stub-shop">
+            <span>ナカムラスポーツ</span>
+            <span>TEL:0930-23-0512</span>
+          </div>
+
+          <div class="stub-no">
+            <span>NO</span>
+            <span id="stubNo" class="stub-no-val"></span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- タッチ入力ポップオーバー（サイズ・数量・単価） -->
+  <div id="pickerOverlay" class="picker-overlay hidden" role="dialog" aria-modal="true">
+    <div class="picker-card">
+      <div class="picker-header">
+        <span id="pickerTitle" class="picker-title">入力</span>
+        <button type="button" id="pickerClose" class="picker-close" aria-label="閉じる">✕</button>
+      </div>
+      <div id="pickerBody" class="picker-body"></div>
+      <div class="picker-footer">
+        <input type="text" id="pickerCustomInput" class="picker-custom-input" placeholder="手入力する場合ここへ入力">
+        <button type="button" id="pickerApplyCustom" class="tool-btn tool-btn-primary">決定</button>
+        <button type="button" id="pickerClear" class="tool-btn">クリア</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 受注履歴モーダル -->
+  <div id="historyModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>保存済みの受注一覧</h2>
+        <div class="modal-header-actions">
+          <button type="button" id="btnExportCsv" class="tool-btn">CSV出力</button>
+          <button type="button" class="modal-close" data-close="historyModal">✕</button>
+        </div>
+      </div>
+      <div id="historyList" class="modal-body history-list"></div>
+    </div>
+  </div>
+
+  <!-- 学校・価格マスタ設定モーダル -->
+  <div id="masterModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h2>学校別 単価・サイズ設定</h2>
+        <button type="button" class="modal-close" data-close="masterModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="master-school-bar">
+          <label for="masterSchoolSelect">編集する学校:</label>
+          <select id="masterSchoolSelect"></select>
+          <button type="button" id="btnAddSchool" class="tool-btn">+ 学校を追加</button>
+          <button type="button" id="btnRenameSchool" class="tool-btn">学校名を変更</button>
+          <button type="button" id="btnDeleteSchool" class="tool-btn tool-btn-danger">削除</button>
+        </div>
+        <p class="master-hint">※ ここで設定した単価とサイズ候補が、伝票で学校を選んだときに自動で反映されます。</p>
+        <div class="master-table-wrap">
+          <table class="master-table">
+            <thead>
+              <tr>
+                <th>区分</th>
+                <th>品名</th>
+                <th>単価（円）</th>
+                <th>サイズ候補（カンマ区切り）</th>
+              </tr>
+            </thead>
+            <tbody id="masterTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnResetMasters" class="tool-btn">初期値に戻す</button>
+        <button type="button" id="btnSaveMasters" class="tool-btn tool-btn-primary">設定を保存して閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
