@@ -351,8 +351,10 @@ html, body {
 .tap-cell {
   cursor: pointer;
   position: relative;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
+  line-height: 1.15;
+  word-break: break-word;
   transition: background-color 0.1s;
 }
 
@@ -633,6 +635,58 @@ html, body {
   gap: 8px;
   max-height: 46vh;
   overflow-y: auto;
+}
+
+.picker-body.picker-body-split {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 62vh;
+}
+
+.picker-split-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.picker-split-section + .picker-split-section {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 12px;
+}
+
+.picker-split-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.picker-split-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.picker-split-input {
+  width: 140px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.picker-split-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.picker-split-grid .picker-option-btn {
+  padding: 9px 4px;
+  font-size: 14px;
 }
 
 .picker-option-btn {

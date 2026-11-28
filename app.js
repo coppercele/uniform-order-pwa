@@ -9,6 +9,7 @@ const STORAGE_KEYS = {
 const SIZE_PRESETS = {
   blazer: ['150A', '155A', '160A', '165A', '170A', '175A', '180A', '185A', '160B', '170B', '175B'],
   skirt: ['W60', 'W63', 'W66', 'W69', 'W72', 'W75', 'W78', 'W81', 'W85'],
+  skirtLength: ['48', '51', '54', '57', '60', '63', '66'],
   pants: ['W64', 'W67', 'W70', 'W73', 'W76', 'W79', 'W82', 'W85', 'W88', 'W92'],
   shirt: ['150', '155', '160', '165', '170', '175', '180', '185', 'S', 'M', 'L', 'LL'],
   gymWear: ['SS', 'S', 'M', 'L', 'LL', '3L', '4L', '150', '160'],
@@ -20,14 +21,14 @@ const SIZE_PRESETS = {
 const ITEM_DEFINITIONS = [
   // 左列：冬服
   { id: 'blazer', section: 'left-winter', name: 'ブレザー', defaultPrice: 24000, hint: '24000', sizes: SIZE_PRESETS.blazer },
-  { id: 'skirt', section: 'left-winter', name: 'スカート', defaultPrice: 17500, hint: '17500', sizes: SIZE_PRESETS.skirt },
+  { id: 'skirt', section: 'left-winter', name: 'スカート', defaultPrice: 17500, hint: '17500', sizes: SIZE_PRESETS.skirt, isSkirt: true },
   { id: 'winterPants', section: 'left-winter', name: '冬ズボン', defaultPrice: 14500, hint: '14500', sizes: SIZE_PRESETS.pants },
   { id: 'longShirt', section: 'left-winter', name: '長袖シャツ', defaultPrice: 3600, hint: '3600', sizes: SIZE_PRESETS.shirt },
   { id: 'neckwear', section: 'left-winter', name: 'ネクタイ・リボン', defaultPrice: 2500, hint: '2500・2000', sizes: ['F'], isNeckwear: true },
 
   // 左列：夏服
   { id: 'summerShirt', section: 'left-summer', name: '半袖シャツ', defaultPrice: 3300, hint: '3300', sizes: SIZE_PRESETS.shirt },
-  { id: 'summerSkirt', section: 'left-summer', name: '夏スカート', defaultPrice: 17000, hint: '17000', sizes: SIZE_PRESETS.skirt },
+  { id: 'summerSkirt', section: 'left-summer', name: '夏スカート', defaultPrice: 17000, hint: '17000', sizes: SIZE_PRESETS.skirt, isSkirt: true },
   { id: 'summerPants', section: 'left-summer', name: '夏ズボン', defaultPrice: 14000, hint: '14000', sizes: SIZE_PRESETS.pants },
 
   // 中央列：体操服
@@ -584,7 +585,9 @@ function renderAll() {
 function openPicker({ title, options, currentValue, itemId, mode }) {
   activePickerContext = { itemId, mode };
   els.pickerTitle.textContent = title;
+  els.pickerCustomInput.classList.remove('hidden');
   els.pickerCustomInput.value = currentValue || '';
+  els.pickerBody.classList.remove('picker-body-split');
   els.pickerBody.innerHTML = '';
 
   options.forEach((opt) => {
@@ -601,6 +604,86 @@ function openPicker({ title, options, currentValue, itemId, mode }) {
   els.pickerOverlay.classList.remove('hidden');
 }
 
+function buildSplitSection({ label, placeholder, options, initialValue, inputId }) {
+  const section = document.createElement('div');
+  section.className = 'picker-split-section';
+
+  const header = document.createElement('div');
+  header.className = 'picker-split-header';
+
+  const labelEl = document.createElement('span');
+  labelEl.className = 'picker-split-label';
+  labelEl.textContent = label;
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.id = inputId;
+  input.className = 'picker-split-input';
+  input.placeholder = placeholder;
+  input.value = initialValue;
+
+  header.append(labelEl, input);
+
+  const grid = document.createElement('div');
+  grid.className = 'picker-split-grid';
+
+  const syncSelected = () => {
+    const val = input.value.trim();
+    grid.querySelectorAll('.picker-option-btn').forEach((b) => {
+      b.classList.toggle('selected', b.textContent === val);
+    });
+  };
+
+  options.forEach((opt) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'picker-option-btn' + (String(opt) === initialValue ? ' selected' : '');
+    btn.textContent = opt;
+    btn.addEventListener('click', () => {
+      input.value = String(opt);
+      syncSelected();
+    });
+    grid.appendChild(btn);
+  });
+
+  input.addEventListener('input', syncSelected);
+
+  section.append(header, grid);
+  return section;
+}
+
+function openSkirtSizePicker({ title, waistOptions, hemOptions, currentValue, itemId }) {
+  activePickerContext = { itemId, mode: 'skirt-size' };
+  const raw = String(currentValue || '');
+  const sepIdx = raw.indexOf('-');
+  const initialWaist = sepIdx >= 0 ? raw.slice(0, sepIdx).trim() : raw.trim();
+  const initialHem = sepIdx >= 0 ? raw.slice(sepIdx + 1).trim() : '';
+
+  els.pickerTitle.textContent = title;
+  els.pickerCustomInput.classList.add('hidden');
+  els.pickerBody.classList.add('picker-body-split');
+  els.pickerBody.innerHTML = '';
+
+  const waistSection = buildSplitSection({
+    label: 'ウエスト',
+    placeholder: '例: W63',
+    options: waistOptions,
+    initialValue: initialWaist,
+    inputId: 'pickerWaistInput'
+  });
+
+  const hemSection = buildSplitSection({
+    label: '裾',
+    placeholder: '例: 54',
+    options: hemOptions,
+    initialValue: initialHem,
+    inputId: 'pickerHemInput'
+  });
+
+  els.pickerBody.append(waistSection, hemSection);
+  els.pickerOverlay.classList.remove('hidden');
+}
+
 function closePicker() {
   els.pickerOverlay.classList.add('hidden');
   activePickerContext = null;
@@ -610,7 +693,7 @@ function applyPickerValue(val) {
   if (!activePickerContext) return;
   const { itemId, mode } = activePickerContext;
 
-  if (mode === 'size') {
+  if (mode === 'size' || mode === 'skirt-size') {
     currentOrder.rows[itemId].size = val;
   } else if (mode === 'qty') {
     currentOrder.rows[itemId].qty = val;
@@ -667,13 +750,23 @@ document.getElementById('orderSheet').addEventListener('click', (e) => {
 
   if (action === 'pick-size' && def) {
     const itemSizes = getItemMaster(itemId)?.sizes || def.sizes;
-    openPicker({
-      title: `${def.name} のサイズを選択`,
-      options: itemSizes,
-      currentValue: currentOrder.rows[itemId].size,
-      itemId,
-      mode: 'size'
-    });
+    if (def.isSkirt) {
+      openSkirtSizePicker({
+        title: `${def.name} のウエスト・裾を選択`,
+        waistOptions: itemSizes,
+        hemOptions: SIZE_PRESETS.skirtLength,
+        currentValue: currentOrder.rows[itemId].size,
+        itemId
+      });
+    } else {
+      openPicker({
+        title: `${def.name} のサイズを選択`,
+        options: itemSizes,
+        currentValue: currentOrder.rows[itemId].size,
+        itemId,
+        mode: 'size'
+      });
+    }
   } else if (action === 'pick-qty' && def) {
     openPicker({
       title: `${def.name} の数量を選択`,
@@ -761,6 +854,13 @@ els.orderDay.addEventListener('input', (e) => {
 // ピッカー操作
 document.getElementById('pickerClose').addEventListener('click', closePicker);
 document.getElementById('pickerApplyCustom').addEventListener('click', () => {
+  if (activePickerContext?.mode === 'skirt-size') {
+    const waist = (document.getElementById('pickerWaistInput')?.value || '').trim();
+    const hem = (document.getElementById('pickerHemInput')?.value || '').trim();
+    const combined = waist && hem ? `${waist}-${hem}` : (waist || hem);
+    applyPickerValue(combined);
+    return;
+  }
   applyPickerValue(els.pickerCustomInput.value.trim());
 });
 document.getElementById('pickerClear').addEventListener('click', () => {
