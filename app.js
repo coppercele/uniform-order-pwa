@@ -21,14 +21,14 @@ const SIZE_PRESETS = {
 const ITEM_DEFINITIONS = [
   // 左列：冬服
   { id: 'blazer', section: 'left-winter', name: 'ブレザー', defaultPrice: 24000, hint: '24000', sizes: SIZE_PRESETS.blazer },
-  { id: 'skirt', section: 'left-winter', name: 'スカート', defaultPrice: 17500, hint: '17500', sizes: SIZE_PRESETS.skirt, isSkirt: true },
-  { id: 'winterPants', section: 'left-winter', name: '冬ズボン', defaultPrice: 14500, hint: '14500', sizes: SIZE_PRESETS.pants },
+  { id: 'skirt', section: 'left-winter', name: 'スカート', defaultPrice: 17500, hint: '17500', sizes: SIZE_PRESETS.skirt, hemMode: 'select' },
+  { id: 'winterPants', section: 'left-winter', name: '冬ズボン', defaultPrice: 14500, hint: '14500', sizes: SIZE_PRESETS.pants, hemMode: 'number' },
   { id: 'longShirt', section: 'left-winter', name: '長袖シャツ', defaultPrice: 3600, hint: '3600', sizes: SIZE_PRESETS.shirt },
   { id: 'neckwear', section: 'left-winter', name: 'ネクタイ・リボン', defaultPrice: 2500, hint: '2500・2000', sizes: ['F'], isNeckwear: true },
 
   // 左列：夏服
   { id: 'summerShirt', section: 'left-summer', name: '半袖シャツ', defaultPrice: 3300, hint: '3300', sizes: SIZE_PRESETS.shirt },
-  { id: 'summerSkirt', section: 'left-summer', name: '夏スカート', defaultPrice: 17000, hint: '17000', sizes: SIZE_PRESETS.skirt, isSkirt: true },
+  { id: 'summerSkirt', section: 'left-summer', name: '夏スカート', defaultPrice: 17000, hint: '17000', sizes: SIZE_PRESETS.skirt, hemMode: 'select' },
   { id: 'summerPants', section: 'left-summer', name: '夏ズボン', defaultPrice: 14000, hint: '14000', sizes: SIZE_PRESETS.pants },
 
   // 中央列：体操服
@@ -137,7 +137,7 @@ function createEmptyOrder(schoolId = 'yukuhashi') {
       size: '',
       qty: '',
       unitPrice: null, // null のときは学校マスタ単価を使用
-      neckType: def.isNeckwear ? 'ネクタイ' : ''
+      neckType: ''
     };
   });
 
@@ -153,7 +153,7 @@ function createEmptyOrder(schoolId = 'yukuhashi') {
     day: String(now.getDate()),
     graduation: '',
     payment: '',
-    neckType: 'ネクタイ',
+    neckType: '',
     rightCustomName: '',
     rightCustomAmount: '',
     rows,
@@ -185,6 +185,7 @@ const els = {
   stubPayPaid: document.getElementById('stubPayPaid'),
   stubSchool: document.getElementById('stubSchool'),
   stubName: document.getElementById('stubName'),
+  stubTotal: document.getElementById('stubTotal'),
   stubNo: document.getElementById('stubNo'),
   historyCount: document.getElementById('historyCount'),
   pickerOverlay: document.getElementById('pickerOverlay'),
@@ -424,11 +425,9 @@ function renderStandardRow(def) {
   tdQty.dataset.itemId = def.id;
   tdQty.textContent = row.qty || '';
 
-  // 価格セル
+  // 価格セル（自動計算の表示専用）
   const tdPrice = document.createElement('td');
-  tdPrice.className = 'tap-cell price-cell' + (total > 0 ? ' has-total' : '');
-  tdPrice.dataset.action = 'edit-price';
-  tdPrice.dataset.itemId = def.id;
+  tdPrice.className = 'price-cell' + (total > 0 ? ' has-total' : '');
   tdPrice.innerHTML = `
     <span class="price-main">${formatYen(total)}</span>
     <span class="price-hint">${hintText}</span>
@@ -526,6 +525,9 @@ function renderTablesAndTotals() {
 
   const grandTotal = winterTotal + summerTotal + gymTotal + accessoriesTotal + customAmt;
   els.rightTableBody.appendChild(renderTotalRow('総　合　計', grandTotal, 1));
+  if (els.stubTotal) {
+    els.stubTotal.textContent = grandTotal > 0 ? `${formatYen(grandTotal)}円` : '';
+  }
 
   // 右列の予備品名入力リスナー
   const customNameInput = document.getElementById('rightCustomNameInput');
@@ -568,6 +570,11 @@ function syncHeaderAndStub() {
   els.stubName.textContent = currentOrder.customerName || '';
   els.stubNo.textContent = currentOrder.orderNo || '';
 
+  els.orderNo.classList.toggle('kata-blue', currentOrder.kata === '1');
+  els.orderNo.classList.toggle('kata-red', currentOrder.kata === '2');
+  els.stubNo.classList.toggle('kata-blue', currentOrder.kata === '1');
+  els.stubNo.classList.toggle('kata-red', currentOrder.kata === '2');
+
   els.stubGradReq.classList.toggle('active', currentOrder.graduation === '要');
   els.stubGradNo.classList.toggle('active', currentOrder.graduation === '不要');
   els.stubPayUnpaid.classList.toggle('active', currentOrder.payment === '未');
@@ -604,7 +611,17 @@ function openPicker({ title, options, currentValue, itemId, mode }) {
   els.pickerOverlay.classList.remove('hidden');
 }
 
-function buildSplitSection({ label, placeholder, options, initialValue, inputId }) {
+function buildSplitSection({
+  label,
+  placeholder = '',
+  options = [],
+  initialValue = '',
+  inputId = '',
+  inputType = 'text',
+  inputMode = '',
+  showInput = false,
+  onChange = () => {}
+}) {
   const section = document.createElement('div');
   section.className = 'picker-split-section';
 
@@ -614,50 +631,78 @@ function buildSplitSection({ label, placeholder, options, initialValue, inputId 
   const labelEl = document.createElement('span');
   labelEl.className = 'picker-split-label';
   labelEl.textContent = label;
+  header.appendChild(labelEl);
 
-  const input = document.createElement('input');
-  input.type = 'text';
-  input.id = inputId;
-  input.className = 'picker-split-input';
-  input.placeholder = placeholder;
-  input.value = initialValue;
-
-  header.append(labelEl, input);
-
-  const grid = document.createElement('div');
-  grid.className = 'picker-split-grid';
-
-  const syncSelected = () => {
-    const val = input.value.trim();
-    grid.querySelectorAll('.picker-option-btn').forEach((b) => {
-      b.classList.toggle('selected', b.textContent === val);
+  if (showInput) {
+    const input = document.createElement('input');
+    input.type = inputType;
+    if (inputMode) input.inputMode = inputMode;
+    if (inputType === 'number') {
+      input.step = 'any';
+      input.min = '0';
+    }
+    if (inputId) input.id = inputId;
+    input.className = 'picker-split-input';
+    input.placeholder = placeholder;
+    input.value = initialValue;
+    input.addEventListener('input', () => {
+      onChange(input.value.trim());
     });
-  };
+    header.appendChild(input);
+    section.appendChild(header);
+  } else {
+    const valueEl = document.createElement('span');
+    valueEl.className = 'picker-split-value';
+    valueEl.textContent = initialValue || '未選択';
+    header.appendChild(valueEl);
+    section.appendChild(header);
 
-  options.forEach((opt) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'picker-option-btn' + (String(opt) === initialValue ? ' selected' : '');
-    btn.textContent = opt;
-    btn.addEventListener('click', () => {
-      input.value = String(opt);
-      syncSelected();
-    });
-    grid.appendChild(btn);
-  });
+    if (options.length > 0) {
+      const grid = document.createElement('div');
+      grid.className = 'picker-split-grid';
 
-  input.addEventListener('input', syncSelected);
+      options.forEach((opt) => {
+        const valStr = String(opt);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'picker-option-btn' + (valStr === initialValue ? ' selected' : '');
+        btn.textContent = valStr;
+        btn.addEventListener('click', () => {
+          grid.querySelectorAll('.picker-option-btn').forEach((b) => {
+            b.classList.toggle('selected', b === btn);
+          });
+          valueEl.textContent = valStr;
+          onChange(valStr);
+        });
+        grid.appendChild(btn);
+      });
 
-  section.append(header, grid);
+      section.appendChild(grid);
+    }
+  }
+
   return section;
 }
 
-function openSkirtSizePicker({ title, waistOptions, hemOptions, currentValue, itemId }) {
-  activePickerContext = { itemId, mode: 'skirt-size' };
+function openWaistHemPicker({
+  title,
+  waistOptions,
+  hemOptions = [],
+  hemNumericOnly = false,
+  currentValue,
+  itemId
+}) {
   const raw = String(currentValue || '');
   const sepIdx = raw.indexOf('-');
   const initialWaist = sepIdx >= 0 ? raw.slice(0, sepIdx).trim() : raw.trim();
   const initialHem = sepIdx >= 0 ? raw.slice(sepIdx + 1).trim() : '';
+
+  activePickerContext = {
+    itemId,
+    mode: 'waist-hem-size',
+    waist: initialWaist,
+    hem: initialHem
+  };
 
   els.pickerTitle.textContent = title;
   els.pickerCustomInput.classList.add('hidden');
@@ -666,19 +711,37 @@ function openSkirtSizePicker({ title, waistOptions, hemOptions, currentValue, it
 
   const waistSection = buildSplitSection({
     label: 'ウエスト',
-    placeholder: '例: W63',
     options: waistOptions,
     initialValue: initialWaist,
-    inputId: 'pickerWaistInput'
+    showInput: false,
+    onChange: (val) => {
+      if (activePickerContext) activePickerContext.waist = val;
+    }
   });
 
-  const hemSection = buildSplitSection({
-    label: '裾',
-    placeholder: '例: 54',
-    options: hemOptions,
-    initialValue: initialHem,
-    inputId: 'pickerHemInput'
-  });
+  const hemSection = hemNumericOnly
+    ? buildSplitSection({
+        label: '裾',
+        placeholder: '数値を入力（例: 72）',
+        options: [],
+        initialValue: initialHem,
+        inputId: 'pickerHemInput',
+        inputType: 'number',
+        inputMode: 'decimal',
+        showInput: true,
+        onChange: (val) => {
+          if (activePickerContext) activePickerContext.hem = val;
+        }
+      })
+    : buildSplitSection({
+        label: '裾',
+        options: hemOptions,
+        initialValue: initialHem,
+        showInput: false,
+        onChange: (val) => {
+          if (activePickerContext) activePickerContext.hem = val;
+        }
+      });
 
   els.pickerBody.append(waistSection, hemSection);
   els.pickerOverlay.classList.remove('hidden');
@@ -693,8 +756,15 @@ function applyPickerValue(val) {
   if (!activePickerContext) return;
   const { itemId, mode } = activePickerContext;
 
-  if (mode === 'size' || mode === 'skirt-size') {
+  if (mode === 'size' || mode === 'waist-hem-size') {
     currentOrder.rows[itemId].size = val;
+    if (val) {
+      if (!currentOrder.rows[itemId].qty) {
+        currentOrder.rows[itemId].qty = '1';
+      }
+    } else {
+      currentOrder.rows[itemId].qty = '';
+    }
   } else if (mode === 'qty') {
     currentOrder.rows[itemId].qty = val;
   } else if (mode === 'price') {
@@ -717,12 +787,18 @@ function applyPickerValue(val) {
 
 // テーブル内のタップイベント委譲
 document.getElementById('orderSheet').addEventListener('click', (e) => {
-  // ネクタイ・リボン切替
+  // ネクタイ・リボン切替（選択中を再タップで無選択に解除）
   const neckBtn = e.target.closest('.neck-btn');
   if (neckBtn) {
-    currentOrder.neckType = neckBtn.dataset.neck;
-    if (!currentOrder.rows.neckwear.qty) {
-      currentOrder.rows.neckwear.qty = '1';
+    const selected = neckBtn.dataset.neck;
+    if (currentOrder.neckType === selected) {
+      currentOrder.neckType = '';
+      currentOrder.rows.neckwear.qty = '';
+    } else {
+      currentOrder.neckType = selected;
+      if (!currentOrder.rows.neckwear.qty) {
+        currentOrder.rows.neckwear.qty = '1';
+      }
     }
     saveDraft();
     renderTablesAndTotals();
@@ -750,11 +826,21 @@ document.getElementById('orderSheet').addEventListener('click', (e) => {
 
   if (action === 'pick-size' && def) {
     const itemSizes = getItemMaster(itemId)?.sizes || def.sizes;
-    if (def.isSkirt) {
-      openSkirtSizePicker({
+    if (def.hemMode === 'select') {
+      openWaistHemPicker({
         title: `${def.name} のウエスト・裾を選択`,
         waistOptions: itemSizes,
         hemOptions: SIZE_PRESETS.skirtLength,
+        hemNumericOnly: false,
+        currentValue: currentOrder.rows[itemId].size,
+        itemId
+      });
+    } else if (def.hemMode === 'number') {
+      openWaistHemPicker({
+        title: `${def.name} のウエスト・裾を入力`,
+        waistOptions: itemSizes,
+        hemOptions: [],
+        hemNumericOnly: true,
         currentValue: currentOrder.rows[itemId].size,
         itemId
       });
@@ -774,15 +860,6 @@ document.getElementById('orderSheet').addEventListener('click', (e) => {
       currentValue: currentOrder.rows[itemId].qty,
       itemId,
       mode: 'qty'
-    });
-  } else if (action === 'edit-price' && def) {
-    const unitPrice = getUnitPrice(itemId);
-    openPicker({
-      title: `${def.name} の単価（円）`,
-      options: unitPrice > 0 ? [String(unitPrice), '0'] : ['1000', '1500', '2000', '2500', '3000', '4000', '5000'],
-      currentValue: String(unitPrice || ''),
-      itemId,
-      mode: 'price'
     });
   } else if (action === 'edit-right-item' && def) {
     const row = currentOrder.rows[itemId];
@@ -854,9 +931,10 @@ els.orderDay.addEventListener('input', (e) => {
 // ピッカー操作
 document.getElementById('pickerClose').addEventListener('click', closePicker);
 document.getElementById('pickerApplyCustom').addEventListener('click', () => {
-  if (activePickerContext?.mode === 'skirt-size') {
-    const waist = (document.getElementById('pickerWaistInput')?.value || '').trim();
-    const hem = (document.getElementById('pickerHemInput')?.value || '').trim();
+  if (activePickerContext?.mode === 'waist-hem-size') {
+    const waist = String(activePickerContext.waist || '').trim();
+    const hemInput = document.getElementById('pickerHemInput');
+    const hem = String(hemInput ? hemInput.value : (activePickerContext.hem || '')).trim();
     const combined = waist && hem ? `${waist}-${hem}` : (waist || hem);
     applyPickerValue(combined);
     return;
@@ -918,8 +996,8 @@ function renderHistoryList() {
     div.className = 'history-item';
     div.innerHTML = `
       <div class="history-info">
-        <div class="history-main">NO.${escapeHtml(ord.orderNo || '-')} / ${escapeHtml(school)}中学校 / ${escapeHtml(ord.customerName || '氏名未入力')} 様</div>
-        <div class="history-sub">${ord.month}/${ord.day} ・ 型:${ord.kata || '-'} ・ 代金:${ord.payment || '-'} ・ 更新:${new Date(ord.updatedAt).toLocaleString('ja-JP')}</div>
+        <div class="history-main">型:${escapeHtml(ord.kata || '-')} / No.${escapeHtml(ord.orderNo || '-')} / ${escapeHtml(school)}中学校 / ${escapeHtml(ord.customerName || '氏名未入力')} 様</div>
+        <div class="history-sub">${ord.month}/${ord.day} ・ 代金:${ord.payment || '-'} ・ 更新:${new Date(ord.updatedAt).toLocaleString('ja-JP')}</div>
       </div>
       <div class="history-actions">
         <button type="button" class="tool-btn tool-btn-primary" data-load-id="${ord.id}">開く</button>
@@ -959,7 +1037,7 @@ document.getElementById('btnExportCsv').addEventListener('click', () => {
     showToast('出力する受注データがありません');
     return;
   }
-  const headers = ['NO', '日付', '学校名', '氏名', 'TEL', '型', '卒業式', '代金', '総合計'];
+  const headers = ['型', 'No', '日付', '学校名', '氏名', 'TEL', '卒業式', '代金', '総合計'];
   const lines = [headers.join(',')];
 
   orders.forEach((ord) => {
@@ -982,12 +1060,12 @@ document.getElementById('btnExportCsv').addEventListener('click', () => {
       }
     });
     const row = [
+      ord.kata || '',
       ord.orderNo || '',
       `${ord.month}/${ord.day}`,
       school,
       ord.customerName || '',
       ord.customerTel || '',
-      ord.kata || '',
       ord.graduation || '',
       ord.payment || '',
       total

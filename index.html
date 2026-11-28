@@ -72,8 +72,8 @@
           <!-- 右上：NO・日付 -->
           <div class="header-meta">
             <div class="field-line no-line">
-              <label for="orderNo">NO</label>
-              <input type="text" id="orderNo" class="line-input mono-input" placeholder="001" autocomplete="off">
+              <label for="orderNo">No</label>
+              <input type="text" id="orderNo" class="line-input mono-input" placeholder="0000" autocomplete="off">
             </div>
             <div class="date-line">
               <input type="number" id="orderMonth" class="date-num" min="1" max="12" inputmode="numeric">
@@ -173,13 +173,18 @@
             <div class="stub-line"><span id="stubName" class="stub-fill"></span><span class="stub-unit">様</span></div>
           </div>
 
+          <div class="stub-total">
+            <span class="stub-total-label">合計</span>
+            <span id="stubTotal" class="stub-total-val"></span>
+          </div>
+
           <div class="stub-shop">
             <span>ナカムラスポーツ</span>
             <span>TEL:0930-23-0512</span>
           </div>
 
           <div class="stub-no">
-            <span>NO</span>
+            <span>No</span>
             <span id="stubNo" class="stub-no-val"></span>
           </div>
         </div>

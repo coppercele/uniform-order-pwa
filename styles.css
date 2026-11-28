@@ -22,7 +22,7 @@ html, body {
   background: var(--bg-app);
   color: var(--ink);
   font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
-  font-size: 14px;
+  font-size: 16.5px;
   line-height: 1.3;
 }
 
@@ -57,7 +57,7 @@ html, body {
 
 .app-badge {
   font-weight: 700;
-  font-size: 15px;
+  font-size: 17.5px;
   letter-spacing: 0.04em;
   margin-right: 4px;
 }
@@ -69,7 +69,7 @@ html, body {
   color: #0f172a;
   border-radius: 8px;
   padding: 7px 12px;
-  font-size: 13px;
+  font-size: 15.5px;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -104,7 +104,7 @@ html, body {
   color: #0f172a;
   border-radius: 999px;
   padding: 1px 7px;
-  font-size: 11px;
+  font-size: 13.5px;
   font-weight: 700;
 }
 
@@ -124,7 +124,7 @@ html, body {
   box-shadow: 0 6px 24px rgba(15, 23, 42, 0.14);
   padding: 14px 14px 16px 18px;
   display: grid;
-  grid-template-columns: 1fr 78px;
+  grid-template-columns: 1fr 90px;
   gap: 0;
   color: var(--ink);
 }
@@ -140,7 +140,7 @@ html, body {
 }
 
 .sheet-title {
-  font-size: 20px;
+  font-size: 22.5px;
   font-weight: 700;
   letter-spacing: 0.25em;
 }
@@ -166,11 +166,11 @@ html, body {
   gap: 6px;
   border-bottom: 1.5px solid var(--border-thick);
   padding-bottom: 2px;
-  min-height: 28px;
+  min-height: 32px;
 }
 
 .field-line label {
-  font-size: 13px;
+  font-size: 15.5px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -187,7 +187,7 @@ html, body {
   width: 100%;
   border: none;
   background: transparent;
-  font-size: 16px;
+  font-size: 18.5px;
   font-weight: 600;
   color: var(--ink);
   padding: 2px 4px;
@@ -202,7 +202,7 @@ html, body {
 }
 
 .suffix {
-  font-size: 13px;
+  font-size: 15.5px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -217,7 +217,7 @@ html, body {
 }
 
 .type-label {
-  font-size: 16px;
+  font-size: 18.5px;
   font-weight: 700;
 }
 
@@ -246,7 +246,7 @@ html, body {
 }
 
 .circle-toggle.big-num {
-  font-size: 26px;
+  font-size: 28.5px;
   min-width: 44px;
   min-height: 44px;
   padding: 0;
@@ -266,12 +266,36 @@ html, body {
 }
 
 .no-line {
-  width: 82%;
+  width: 100%;
   margin-left: auto;
+}
+
+.no-line label {
+  font-size: 54.5px;
+  line-height: 1;
+  font-weight: 700;
 }
 
 .mono-input {
   text-align: right;
+  font-size: 54.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  padding: 0 2px;
+}
+
+.mono-input::placeholder {
+  color: #9ca3af;
+}
+
+.kata-blue {
+  color: var(--accent) !important;
+}
+
+.kata-red {
+  color: var(--danger) !important;
 }
 
 .date-line {
@@ -279,7 +303,7 @@ html, body {
   justify-content: flex-end;
   align-items: center;
   gap: 4px;
-  font-size: 13px;
+  font-size: 15.5px;
   font-weight: 600;
 }
 
@@ -288,7 +312,7 @@ html, body {
   border: none;
   border-bottom: 1px solid var(--border-thin);
   text-align: center;
-  font-size: 15px;
+  font-size: 17.5px;
   font-weight: 600;
   background: transparent;
   padding: 1px 0;
@@ -317,14 +341,14 @@ html, body {
 .slip-table td {
   border: 1px solid var(--border-thin);
   padding: 0;
-  height: 36px;
+  height: 40px;
   text-align: center;
   vertical-align: middle;
 }
 
 .slip-table th {
   height: 28px;
-  font-size: 12px;
+  font-size: 14.5px;
   font-weight: 700;
   background: #f8fafc;
 }
@@ -338,20 +362,20 @@ html, body {
 .col-right-amount { width: 48%; }
 
 .item-name-cell {
-  font-size: 12.5px;
+  font-size: 15px;
   font-weight: 600;
   padding: 2px 4px !important;
   line-height: 1.15;
 }
 
 .item-name-cell.small-text {
-  font-size: 11px;
+  font-size: 13.5px;
 }
 
 .tap-cell {
   cursor: pointer;
   position: relative;
-  font-size: 13.5px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.15;
   word-break: break-word;
@@ -374,7 +398,7 @@ html, body {
 }
 
 .price-main {
-  font-size: 14px;
+  font-size: 16.5px;
   font-weight: 700;
   display: block;
   line-height: 1.1;
@@ -384,7 +408,7 @@ html, body {
   position: absolute;
   right: 3px;
   bottom: 1px;
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--ink-muted);
   font-weight: 500;
   pointer-events: none;
@@ -409,7 +433,7 @@ html, body {
   border: 1.5px solid transparent;
   border-radius: 999px;
   padding: 1px 4px;
-  font-size: 11px;
+  font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
   color: var(--ink);
@@ -424,7 +448,7 @@ html, body {
 .total-row td {
   border-top: 2px solid var(--border-thick);
   border-bottom: 2px solid var(--border-thick);
-  height: 36px;
+  height: 40px;
   font-weight: 700;
   background: #f8fafc;
 }
@@ -432,14 +456,14 @@ html, body {
 .total-label {
   text-align: left !important;
   padding-left: 8px !important;
-  font-size: 13px;
+  font-size: 15.5px;
   letter-spacing: 0.05em;
 }
 
 .total-amount {
   text-align: right !important;
   padding-right: 6px !important;
-  font-size: 15px;
+  font-size: 17.5px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -456,7 +480,7 @@ html, body {
 }
 
 .flag-title {
-  font-size: 13px;
+  font-size: 15.5px;
   font-weight: 700;
   margin-bottom: 6px;
   letter-spacing: 0.15em;
@@ -467,7 +491,7 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font-size: 14px;
+  font-size: 16.5px;
   font-weight: 700;
 }
 
@@ -481,7 +505,7 @@ html, body {
   border: none;
   background: transparent;
   text-align: center;
-  font-size: 12.5px;
+  font-size: 15px;
   font-weight: 600;
   font-family: inherit;
   outline: none;
@@ -505,7 +529,7 @@ html, body {
   align-items: center;
   width: 100%;
   padding: 6px 0;
-  font-size: 11px;
+  font-size: 13.5px;
   gap: 10px;
 }
 
@@ -524,7 +548,7 @@ html, body {
 
 .stub-label {
   font-weight: 700;
-  font-size: 10.5px;
+  font-size: 13px;
 }
 
 .stub-opt {
@@ -551,28 +575,52 @@ html, body {
   gap: 4px;
   border-left: 1px solid var(--border-thin);
   padding-left: 3px;
-  min-height: 90px;
+  min-height: 72px;
 }
 
 .stub-fill {
   font-weight: 700;
-  font-size: 12px;
+  font-size: 14.5px;
   flex: 1;
 }
 
+.stub-total {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-left: 1px solid var(--border-thin);
+  padding-left: 3px;
+  font-weight: 700;
+  font-size: 14.5px;
+  white-space: nowrap;
+}
+
+.stub-total-val {
+  font-variant-numeric: tabular-nums;
+}
+
 .stub-shop {
-  font-size: 10.5px;
+  font-size: 13px;
   font-weight: 600;
   display: flex;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   letter-spacing: 0.04em;
 }
 
 .stub-no {
-  font-size: 11px;
+  font-size: 35.5px;
   font-weight: 700;
+  line-height: 1;
   display: flex;
+  align-items: center;
   gap: 6px;
+}
+
+.stub-no-val {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
 }
 
 /* ピッカー（タッチ入力ポップオーバー） */
@@ -610,7 +658,7 @@ html, body {
 .picker-title,
 .modal-header h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 18.5px;
   font-weight: 700;
 }
 
@@ -623,7 +671,7 @@ html, body {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  font-size: 15px;
+  font-size: 17.5px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -663,19 +711,25 @@ html, body {
 }
 
 .picker-split-label {
-  font-size: 14px;
+  font-size: 16.5px;
   font-weight: 700;
   color: #0f172a;
   white-space: nowrap;
 }
 
 .picker-split-input {
-  width: 140px;
+  width: 170px;
   border: 1.5px solid #cbd5e1;
   border-radius: 8px;
   padding: 6px 10px;
-  font-size: 15px;
+  font-size: 17.5px;
   font-weight: 600;
+}
+
+.picker-split-value {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--accent);
 }
 
 .picker-split-grid {
@@ -686,7 +740,7 @@ html, body {
 
 .picker-split-grid .picker-option-btn {
   padding: 9px 4px;
-  font-size: 14px;
+  font-size: 16.5px;
 }
 
 .picker-option-btn {
@@ -695,7 +749,7 @@ html, body {
   background: #ffffff;
   border-radius: 10px;
   padding: 12px 6px;
-  font-size: 15px;
+  font-size: 17.5px;
   font-weight: 700;
   color: #0f172a;
   cursor: pointer;
@@ -720,7 +774,7 @@ html, body {
   border: 1.5px solid #cbd5e1;
   border-radius: 8px;
   padding: 8px 10px;
-  font-size: 15px;
+  font-size: 17.5px;
   min-width: 0;
 }
 
@@ -787,11 +841,11 @@ html, body {
 
 .history-main {
   font-weight: 700;
-  font-size: 15px;
+  font-size: 17.5px;
 }
 
 .history-sub {
-  font-size: 12px;
+  font-size: 14.5px;
   color: var(--ink-muted);
 }
 
@@ -816,7 +870,7 @@ html, body {
   border-radius: 10px;
   background: #f8fafc;
   color: #334155;
-  font-size: 13.5px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -837,7 +891,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 14.5px;
   white-space: nowrap;
 }
 
@@ -855,14 +909,14 @@ html, body {
 
 .master-school-bar select {
   padding: 6px 10px;
-  font-size: 14px;
+  font-size: 16.5px;
   border-radius: 8px;
   border: 1px solid #cbd5e1;
 }
 
 .master-hint {
   margin: 0 0 10px;
-  font-size: 12px;
+  font-size: 14.5px;
   color: var(--ink-muted);
 }
 
@@ -875,7 +929,7 @@ html, body {
 .master-table td {
   border: 1px solid #cbd5e1;
   padding: 6px 8px;
-  font-size: 13px;
+  font-size: 15.5px;
 }
 
 .master-table th {
@@ -888,7 +942,7 @@ html, body {
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   padding: 5px 7px;
-  font-size: 13px;
+  font-size: 15.5px;
 }
 
 /* トースト */
@@ -901,7 +955,7 @@ html, body {
   color: #ffffff;
   padding: 10px 18px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 15.5px;
   font-weight: 600;
   z-index: 200;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
