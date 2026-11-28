@@ -747,6 +747,50 @@ html, body {
 }
 
 /* マスタ設定テーブル */
+.master-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 10px;
+}
+
+.master-tab-btn {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.master-tab-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.neck-price-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.neck-price-inputs label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.neck-price-inputs input {
+  width: 90px;
+}
+
 .master-school-bar {
   display: flex;
   align-items: center;

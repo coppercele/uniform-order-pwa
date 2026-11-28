@@ -1,4 +1,5 @@
 const STORAGE_KEYS = {
+  COMMON_ITEMS: 'nakamura_uniform_common_items_v1',
   MASTERS: 'nakamura_uniform_masters_v1',
   ORDERS: 'nakamura_uniform_orders_v1',
   DRAFT: 'nakamura_uniform_draft_v1'
@@ -46,9 +47,25 @@ const ITEM_DEFINITIONS = [
   { id: 'helmet', section: 'right', name: 'ヘルメット', defaultPrice: 0, hint: '', sizes: ['M', 'L'] }
 ];
 
+function isCommonItem(def) {
+  return def.section === 'left-winter' || def.section === 'left-summer';
+}
+
+function buildDefaultCommonItems() {
+  const map = {};
+  ITEM_DEFINITIONS.filter(isCommonItem).forEach((def) => {
+    map[def.id] = {
+      price: def.defaultPrice,
+      sizes: [...def.sizes],
+      ...(def.isNeckwear ? { ribbonPrice: 2000 } : {})
+    };
+  });
+  return map;
+}
+
 function buildDefaultSchoolItems(overrides = {}) {
   const map = {};
-  ITEM_DEFINITIONS.forEach((def) => {
+  ITEM_DEFINITIONS.filter((d) => !isCommonItem(d)).forEach((def) => {
     map[def.id] = {
       price: overrides[def.id]?.price ?? def.defaultPrice,
       sizes: overrides[def.id]?.sizes ?? [...def.sizes]
@@ -143,6 +160,7 @@ function createEmptyOrder(schoolId = 'yukuhashi') {
   };
 }
 
+let commonItems = loadCommonItems();
 let masters = loadMasters();
 let orders = loadOrders();
 let currentOrder = loadDraft() || createEmptyOrder(masters[0]?.id || 'yukuhashi');
@@ -175,17 +193,82 @@ const els = {
   historyModal: document.getElementById('historyModal'),
   historyList: document.getElementById('historyList'),
   masterModal: document.getElementById('masterModal'),
+  masterSchoolBar: document.getElementById('masterSchoolBar'),
+  masterHint: document.getElementById('masterHint'),
+  tabMasterCommon: document.getElementById('tabMasterCommon'),
+  tabMasterSchool: document.getElementById('tabMasterSchool'),
   masterSchoolSelect: document.getElementById('masterSchoolSelect'),
   masterTableBody: document.getElementById('masterTableBody'),
   toast: document.getElementById('toast')
 };
+
+function loadCommonItems() {
+  const defaults = buildDefaultCommonItems();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.COMMON_ITEMS);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        ITEM_DEFINITIONS.filter(isCommonItem).forEach((def) => {
+          const item = parsed[def.id];
+          if (item && typeof item === 'object') {
+            defaults[def.id] = {
+              price: Number(item.price ?? def.defaultPrice) || 0,
+              sizes: Array.isArray(item.sizes) ? item.sizes : [...def.sizes],
+              ...(def.isNeckwear ? { ribbonPrice: Number(item.ribbonPrice ?? 2000) || 0 } : {})
+            };
+          }
+        });
+        return defaults;
+      }
+    }
+    // 初回マイグレーション: 既存の学校マスタ先頭から共通項目を引き継ぐ
+    const rawMasters = localStorage.getItem(STORAGE_KEYS.MASTERS);
+    if (rawMasters) {
+      const parsedMasters = JSON.parse(rawMasters);
+      const firstSchoolItems = Array.isArray(parsedMasters) ? parsedMasters[0]?.items : null;
+      if (firstSchoolItems && typeof firstSchoolItems === 'object') {
+        ITEM_DEFINITIONS.filter(isCommonItem).forEach((def) => {
+          const item = firstSchoolItems[def.id];
+          if (item && typeof item === 'object') {
+            defaults[def.id] = {
+              price: Number(item.price ?? def.defaultPrice) || 0,
+              sizes: Array.isArray(item.sizes) ? item.sizes : [...def.sizes],
+              ...(def.isNeckwear ? { ribbonPrice: 2000 } : {})
+            };
+          }
+        });
+      }
+    }
+  } catch (e) {
+    console.warn('共通項目マスタ読み込みエラー', e);
+  }
+  return defaults;
+}
+
+function saveCommonItems() {
+  localStorage.setItem(STORAGE_KEYS.COMMON_ITEMS, JSON.stringify(commonItems));
+}
 
 function loadMasters() {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.MASTERS);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        parsed.forEach((school) => {
+          if (!school.items || typeof school.items !== 'object') {
+            school.items = buildDefaultSchoolItems();
+          } else {
+            ITEM_DEFINITIONS.filter((d) => !isCommonItem(d)).forEach((def) => {
+              if (!school.items[def.id]) {
+                school.items[def.id] = { price: def.defaultPrice, sizes: [...def.sizes] };
+              }
+            });
+          }
+        });
+        return parsed;
+      }
     }
   } catch (e) {
     console.warn('マスタ読み込みエラー', e);
@@ -243,16 +326,26 @@ function getCurrentSchool() {
   return masters.find((m) => m.id === currentOrder.schoolId) || masters[0];
 }
 
+function getItemMaster(itemId, schoolId = currentOrder.schoolId) {
+  const def = ITEM_DEFINITIONS.find((d) => d.id === itemId);
+  if (def && isCommonItem(def)) {
+    return commonItems[itemId];
+  }
+  const school = masters.find((m) => m.id === schoolId) || getCurrentSchool();
+  return school?.items?.[itemId];
+}
+
 function getUnitPrice(itemId) {
   const row = currentOrder.rows[itemId] || {};
   if (row.unitPrice !== null && row.unitPrice !== undefined && row.unitPrice !== '') {
     return Number(row.unitPrice) || 0;
   }
   if (itemId === 'neckwear') {
-    return currentOrder.neckType === 'リボン' ? 2000 : 2500;
+    return currentOrder.neckType === 'リボン'
+      ? Number(commonItems.neckwear?.ribbonPrice ?? 2000)
+      : Number(commonItems.neckwear?.price ?? 2500);
   }
-  const school = getCurrentSchool();
-  return Number(school?.items?.[itemId]?.price ?? 0);
+  return Number(getItemMaster(itemId)?.price ?? 0);
 }
 
 function getRowTotal(itemId) {
@@ -293,7 +386,11 @@ function renderStandardRow(def) {
   const row = currentOrder.rows[def.id] || { size: '', qty: '' };
   const total = getRowTotal(def.id);
   const unitPrice = getUnitPrice(def.id);
-  const hintText = def.hint || (unitPrice > 0 ? String(unitPrice) : '');
+  const hintText = def.isNeckwear
+    ? `${commonItems.neckwear?.price ?? 2500}・${commonItems.neckwear?.ribbonPrice ?? 2000}`
+    : unitPrice > 0
+      ? String(unitPrice)
+      : '';
 
   const tr = document.createElement('tr');
 
@@ -569,10 +666,10 @@ document.getElementById('orderSheet').addEventListener('click', (e) => {
   const def = ITEM_DEFINITIONS.find((d) => d.id === itemId);
 
   if (action === 'pick-size' && def) {
-    const schoolSizes = getCurrentSchool()?.items?.[itemId]?.sizes || def.sizes;
+    const itemSizes = getItemMaster(itemId)?.sizes || def.sizes;
     openPicker({
       title: `${def.name} のサイズを選択`,
-      options: schoolSizes,
+      options: itemSizes,
       currentValue: currentOrder.rows[itemId].size,
       itemId,
       mode: 'size'
@@ -772,7 +869,15 @@ document.getElementById('btnExportCsv').addEventListener('click', () => {
       const r = ord.rows?.[def.id];
       const qty = Number(r?.qty) || 0;
       if (qty > 0) {
-        const up = r.unitPrice ?? (masters.find((m) => m.id === ord.schoolId)?.items?.[def.id]?.price ?? def.defaultPrice);
+        let defaultUp;
+        if (def.id === 'neckwear') {
+          defaultUp = ord.neckType === 'リボン'
+            ? (commonItems.neckwear?.ribbonPrice ?? 2000)
+            : (commonItems.neckwear?.price ?? 2500);
+        } else {
+          defaultUp = getItemMaster(def.id, ord.schoolId)?.price ?? def.defaultPrice;
+        }
+        const up = r.unitPrice ?? defaultUp;
         total += qty * Number(up || 0);
       }
     });
@@ -800,15 +905,60 @@ document.getElementById('btnExportCsv').addEventListener('click', () => {
 });
 
 // 学校・価格マスタ設定モーダル
+let activeMasterTab = 'common';
 let editingSchoolId = masters[0]?.id;
 
 document.getElementById('btnMasterSettings').addEventListener('click', () => {
+  commonItems = loadCommonItems();
+  masters = loadMasters();
   editingSchoolId = currentOrder.schoolId !== '__custom__' ? currentOrder.schoolId : masters[0]?.id;
   renderMasterModal();
   els.masterModal.classList.remove('hidden');
 });
 
 function renderMasterModal() {
+  const isCommon = activeMasterTab === 'common';
+  els.tabMasterCommon.classList.toggle('active', isCommon);
+  els.tabMasterCommon.setAttribute('aria-selected', String(isCommon));
+  els.tabMasterSchool.classList.toggle('active', !isCommon);
+  els.tabMasterSchool.setAttribute('aria-selected', String(!isCommon));
+
+  els.masterSchoolBar.classList.toggle('hidden', isCommon);
+  els.masterHint.textContent = isCommon
+    ? '※ 左列（冬服・夏服）の単価とサイズ候補は、すべての学校に共通で適用されます。'
+    : '※ 中央列（体操服）と右列（小物）の単価とサイズ候補が、選択した学校に反映されます。';
+
+  const sectionLabels = {
+    'left-winter': '冬服',
+    'left-summer': '夏服',
+    center: '体操服',
+    right: '小物'
+  };
+
+  els.masterTableBody.innerHTML = '';
+
+  if (isCommon) {
+    ITEM_DEFINITIONS.filter(isCommonItem).forEach((def) => {
+      const conf = commonItems[def.id] || { price: def.defaultPrice, sizes: def.sizes };
+      const priceCellHtml = def.isNeckwear
+        ? `<div class="neck-price-inputs">
+            <label>ネクタイ <input type="number" class="master-price-input" data-item-id="${def.id}" value="${conf.price ?? 2500}" min="0" step="10"></label>
+            <label>リボン <input type="number" class="master-ribbon-price-input" data-item-id="${def.id}" value="${conf.ribbonPrice ?? 2000}" min="0" step="10"></label>
+          </div>`
+        : `<input type="number" class="master-price-input" data-item-id="${def.id}" value="${conf.price ?? 0}" min="0" step="10">`;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${sectionLabels[def.section]}</td>
+        <td>${def.name}</td>
+        <td>${priceCellHtml}</td>
+        <td><input type="text" class="master-sizes-input" data-item-id="${def.id}" value="${(conf.sizes || []).join(', ')}"></td>
+      `;
+      els.masterTableBody.appendChild(tr);
+    });
+    return;
+  }
+
   els.masterSchoolSelect.innerHTML = '';
   masters.forEach((m) => {
     const opt = document.createElement('option');
@@ -819,15 +969,7 @@ function renderMasterModal() {
   els.masterSchoolSelect.value = editingSchoolId;
 
   const school = masters.find((m) => m.id === editingSchoolId) || masters[0];
-  els.masterTableBody.innerHTML = '';
-  const sectionLabels = {
-    'left-winter': '冬服',
-    'left-summer': '夏服',
-    center: '体操服',
-    right: '小物'
-  };
-
-  ITEM_DEFINITIONS.forEach((def) => {
+  ITEM_DEFINITIONS.filter((d) => !isCommonItem(d)).forEach((def) => {
     const conf = school.items[def.id] || { price: def.defaultPrice, sizes: def.sizes };
     const tr = document.createElement('tr');
     tr.innerHTML = `
@@ -840,7 +982,32 @@ function renderMasterModal() {
   });
 }
 
-function collectMasterInputsIntoCurrentSchool() {
+function collectMasterInputs() {
+  if (activeMasterTab === 'common') {
+    els.masterTableBody.querySelectorAll('.master-price-input').forEach((inp) => {
+      const id = inp.dataset.itemId;
+      if (!commonItems[id]) commonItems[id] = { price: 0, sizes: [] };
+      commonItems[id].price = Number(inp.value) || 0;
+    });
+
+    const ribbonInp = els.masterTableBody.querySelector('.master-ribbon-price-input');
+    if (ribbonInp) {
+      const id = ribbonInp.dataset.itemId;
+      if (!commonItems[id]) commonItems[id] = { price: 2500, sizes: ['F'] };
+      commonItems[id].ribbonPrice = Number(ribbonInp.value) || 0;
+    }
+
+    els.masterTableBody.querySelectorAll('.master-sizes-input').forEach((inp) => {
+      const id = inp.dataset.itemId;
+      if (!commonItems[id]) commonItems[id] = { price: 0, sizes: [] };
+      commonItems[id].sizes = inp.value
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+    });
+    return;
+  }
+
   const school = masters.find((m) => m.id === editingSchoolId);
   if (!school) return;
 
@@ -860,8 +1027,18 @@ function collectMasterInputsIntoCurrentSchool() {
   });
 }
 
+document.querySelectorAll('[data-master-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const nextTab = btn.dataset.masterTab;
+    if (nextTab === activeMasterTab) return;
+    collectMasterInputs();
+    activeMasterTab = nextTab;
+    renderMasterModal();
+  });
+});
+
 els.masterSchoolSelect.addEventListener('change', (e) => {
-  collectMasterInputsIntoCurrentSchool();
+  collectMasterInputs();
   editingSchoolId = e.target.value;
   renderMasterModal();
 });
@@ -869,7 +1046,7 @@ els.masterSchoolSelect.addEventListener('change', (e) => {
 document.getElementById('btnAddSchool').addEventListener('click', () => {
   const name = prompt('追加する中学校名を入力してください（「中学校」は不要）');
   if (!name || !name.trim()) return;
-  collectMasterInputsIntoCurrentSchool();
+  collectMasterInputs();
   const newSchool = {
     id: 'sch_' + Date.now(),
     name: name.trim(),
@@ -906,18 +1083,25 @@ document.getElementById('btnDeleteSchool').addEventListener('click', () => {
 });
 
 document.getElementById('btnResetMasters').addEventListener('click', () => {
-  if (!confirm('すべての学校・価格設定を初期状態に戻しますか？')) return;
+  if (activeMasterTab === 'common') {
+    if (!confirm('全校共通項目（左列：冬服・夏服）の設定を初期状態に戻しますか？')) return;
+    commonItems = buildDefaultCommonItems();
+    renderMasterModal();
+    return;
+  }
+  if (!confirm('学校別設定（中央列：体操服・右列：小物）をすべて初期状態に戻しますか？')) return;
   masters = structuredClone(DEFAULT_MASTERS);
   editingSchoolId = masters[0].id;
   renderMasterModal();
 });
 
 document.getElementById('btnSaveMasters').addEventListener('click', () => {
-  collectMasterInputsIntoCurrentSchool();
+  collectMasterInputs();
+  saveCommonItems();
   saveMasters();
   renderAll();
   els.masterModal.classList.add('hidden');
-  showToast('学校・価格設定を保存しました');
+  showToast('設定を保存しました');
 });
 
 // モーダル閉じる共通処理
