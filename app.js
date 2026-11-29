@@ -3,6 +3,14 @@ const STORAGE_KEYS = {
   DRAFT: 'nakamura_uniform_draft_v1'
 };
 
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function coalesce(val, fallback) {
+  return val !== null && val !== undefined ? val : fallback;
+}
+
 // 共通サイズ候補テンプレート
 const SIZE_PRESETS = {
   blazer: ['JS', 'JM', 'SS', 'S', 'M', 'L', 'EL', 'BM', 'BL', 'BLL'],
@@ -69,10 +77,11 @@ function buildDefaultCommonItems() {
 function buildDefaultSchoolItems(overrides = {}) {
   const map = {};
   ITEM_DEFINITIONS.filter(isSchoolMasterItem).forEach((def) => {
+    const ov = overrides[def.id] || {};
     map[def.id] = {
-      price: overrides[def.id]?.price ?? def.defaultPrice,
-      sizes: overrides[def.id]?.sizes ?? [...def.sizes],
-      ...(def.isBelt ? { leatherPrice: overrides[def.id]?.leatherPrice ?? 1500 } : {})
+      price: coalesce(ov.price, def.defaultPrice),
+      sizes: coalesce(ov.sizes, [...def.sizes]),
+      ...(def.isBelt ? { leatherPrice: coalesce(ov.leatherPrice, 1500) } : {})
     };
   });
   return map;
@@ -217,7 +226,7 @@ function createEmptyOrder(schoolId = 'yukuhashi') {
 const commonItems = buildDefaultCommonItems();
 const masters = DEFAULT_MASTERS;
 let orders = loadOrders();
-let currentOrder = loadDraft() || createEmptyOrder(masters[0]?.id || 'yukuhashi');
+let currentOrder = loadDraft() || createEmptyOrder((masters[0] && masters[0].id) || 'yukuhashi');
 let activePickerContext = null;
 
 // DOM 参照
@@ -303,14 +312,14 @@ function getItemMaster(itemId, schoolId = currentOrder.schoolId) {
     return commonItems[itemId];
   }
   const school = masters.find((m) => m.id === schoolId) || getCurrentSchool();
-  return school?.items?.[itemId];
+  return school && school.items ? school.items[itemId] : undefined;
 }
 
 function getSelectedNeckTypes(order = currentOrder) {
-  if (Array.isArray(order?.neckTypes)) {
+  if (order && Array.isArray(order.neckTypes)) {
     return order.neckTypes.filter((v) => v === 'ネクタイ' || v === 'リボン');
   }
-  if (order?.neckType === 'ネクタイ' || order?.neckType === 'リボン') {
+  if (order && (order.neckType === 'ネクタイ' || order.neckType === 'リボン')) {
     return [order.neckType];
   }
   return [];
@@ -318,8 +327,9 @@ function getSelectedNeckTypes(order = currentOrder) {
 
 function getNeckwearUnitPrice(order = currentOrder) {
   const selected = getSelectedNeckTypes(order);
-  const tiePrice = Number(commonItems.neckwear?.price ?? 2500);
-  const ribbonPrice = Number(commonItems.neckwear?.ribbonPrice ?? 2000);
+  const nw = commonItems.neckwear || {};
+  const tiePrice = Number(coalesce(nw.price, 2500));
+  const ribbonPrice = Number(coalesce(nw.ribbonPrice, 2000));
   const hasTie = selected.includes('ネクタイ');
   const hasRibbon = selected.includes('リボン');
   if (hasTie && hasRibbon) {
@@ -332,10 +342,10 @@ function getNeckwearUnitPrice(order = currentOrder) {
 }
 
 function getSelectedBeltTypes(order = currentOrder) {
-  if (Array.isArray(order?.beltTypes)) {
+  if (order && Array.isArray(order.beltTypes)) {
     return order.beltTypes.filter((v) => v === '布ベルト' || v === '革ベルト');
   }
-  if (order?.beltType === '布ベルト' || order?.beltType === '革ベルト') {
+  if (order && (order.beltType === '布ベルト' || order.beltType === '革ベルト')) {
     return [order.beltType];
   }
   return [];
@@ -343,9 +353,9 @@ function getSelectedBeltTypes(order = currentOrder) {
 
 function getBeltUnitPrice(order = currentOrder) {
   const selected = getSelectedBeltTypes(order);
-  const beltMaster = getItemMaster('belt', order.schoolId);
-  const clothPrice = Number(beltMaster?.price ?? 1000);
-  const leatherPrice = Number(beltMaster?.leatherPrice ?? 1500);
+  const bm = getItemMaster('belt', order.schoolId) || {};
+  const clothPrice = Number(coalesce(bm.price, 1000));
+  const leatherPrice = Number(coalesce(bm.leatherPrice, 1500));
   const hasCloth = selected.includes('布ベルト');
   const hasLeather = selected.includes('革ベルト');
   if (hasCloth && hasLeather) {
@@ -358,7 +368,7 @@ function getBeltUnitPrice(order = currentOrder) {
 }
 
 function getUnitPrice(itemId, order = currentOrder) {
-  const row = order.rows?.[itemId] || {};
+  const row = (order && order.rows && order.rows[itemId]) || {};
   if (row.unitPrice !== null && row.unitPrice !== undefined && row.unitPrice !== '') {
     return Number(row.unitPrice) || 0;
   }
@@ -368,7 +378,8 @@ function getUnitPrice(itemId, order = currentOrder) {
   if (itemId === 'belt') {
     return getBeltUnitPrice(order);
   }
-  return Number(getItemMaster(itemId, order.schoolId)?.price ?? 0);
+  const masterItem = getItemMaster(itemId, order.schoolId);
+  return Number(coalesce(masterItem && masterItem.price, 0));
 }
 
 function getRowTotal(itemId) {
@@ -400,9 +411,9 @@ function populateSchoolSelect() {
     currentOrder.schoolId !== '__custom__' &&
     !masters.some((m) => m.id === currentOrder.schoolId)
   ) {
-    currentOrder.schoolId = masters[0]?.id || '__custom__';
+    currentOrder.schoolId = (masters[0] && masters[0].id) || '__custom__';
   }
-  els.schoolSelect.value = currentOrder.schoolId || masters[0]?.id || '__custom__';
+  els.schoolSelect.value = currentOrder.schoolId || (masters[0] && masters[0].id) || '__custom__';
   if (currentOrder.schoolId === '__custom__') {
     els.schoolCustomInput.classList.remove('hidden');
     els.schoolCustomInput.value = currentOrder.customSchoolName || '';
@@ -415,8 +426,9 @@ function renderStandardRow(def) {
   const row = currentOrder.rows[def.id] || { size: '', qty: '' };
   const total = getRowTotal(def.id);
   const unitPrice = getUnitPrice(def.id);
+  const nw = commonItems.neckwear || {};
   const hintText = def.isNeckwear
-    ? `${commonItems.neckwear?.price ?? 2500}・${commonItems.neckwear?.ribbonPrice ?? 2000}`
+    ? `${coalesce(nw.price, 2500)}・${coalesce(nw.ribbonPrice, 2000)}`
     : unitPrice > 0
       ? String(unitPrice)
       : '';
@@ -550,8 +562,8 @@ function renderTablesAndTotals() {
       `;
     } else if (def.isBelt) {
       const selectedBeltTypes = getSelectedBeltTypes(currentOrder);
-      const beltMaster = getItemMaster('belt');
-      const beltHint = `${beltMaster?.price ?? 1000}・${beltMaster?.leatherPrice ?? 1500}`;
+      const bm = getItemMaster('belt') || {};
+      const beltHint = `${coalesce(bm.price, 1000)}・${coalesce(bm.leatherPrice, 1500)}`;
       const qtyBadge = Number(row.qty) > 1 ? `<span class="belt-qty-badge">×${row.qty}</span>` : '';
       tr.innerHTML = `
         <td class="item-name-cell">
@@ -608,7 +620,7 @@ function renderTablesAndTotals() {
   els.rightTableBody.querySelectorAll('.right-amount-input').forEach((inp) => {
     const itemId = inp.dataset.freeAmountId;
     inp.addEventListener('focus', (e) => {
-      e.target.value = e.target.value.replaceAll(',', '');
+      e.target.value = e.target.value.replace(/,/g, '');
     });
     inp.addEventListener('input', (e) => {
       const normalized = e.target.value
@@ -645,10 +657,10 @@ function renderTablesAndTotals() {
 
 function escapeHtml(str) {
   return String(str || '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function syncHeaderAndStub() {
@@ -666,10 +678,11 @@ function syncHeaderAndStub() {
   });
 
   // 控え欄同期
+  const curSchool = getCurrentSchool();
   const schoolName =
     currentOrder.schoolId === '__custom__'
       ? currentOrder.customSchoolName
-      : getCurrentSchool()?.name || '';
+      : (curSchool && curSchool.name) || '';
   els.stubSchool.textContent = schoolName;
   els.stubName.textContent = currentOrder.customerName || '';
   els.stubNo.textContent = currentOrder.orderNo || '';
@@ -872,7 +885,7 @@ function applyPickerValue(val) {
   } else if (mode === 'qty') {
     currentOrder.rows[itemId].qty = val;
   } else if (mode === 'price') {
-    currentOrder.rows[itemId].unitPrice = val === '' ? null : Number(val.replaceAll(',', ''));
+    currentOrder.rows[itemId].unitPrice = val === '' ? null : Number(val.replace(/,/g, ''));
   } else if (mode === 'right-qty-or-price') {
     // 右列は金額タップ時に数量1を自動セットしつつ単価変更もできる
     if (val === '') {
@@ -881,7 +894,7 @@ function applyPickerValue(val) {
       currentOrder.rows[itemId].qty = val;
     }
   } else if (mode === 'custom-amount') {
-    currentOrder.rightCustomAmount = val === '' ? '' : String(Number(val.replaceAll(',', '')) || 0);
+    currentOrder.rightCustomAmount = val === '' ? '' : String(Number(val.replace(/,/g, '')) || 0);
   }
 
   saveDraft();
@@ -951,7 +964,8 @@ document.getElementById('orderSheet').addEventListener('click', (e) => {
   const def = ITEM_DEFINITIONS.find((d) => d.id === itemId);
 
   if (action === 'pick-size' && def) {
-    const itemSizes = getItemMaster(itemId)?.sizes || def.sizes;
+    const itemMaster = getItemMaster(itemId);
+    const itemSizes = (itemMaster && itemMaster.sizes) || def.sizes;
     if (def.hemMode === 'select') {
       openWaistHemPicker({
         title: `${def.name} のウエスト・裾を選択`,
@@ -1057,7 +1071,7 @@ els.orderDay.addEventListener('input', (e) => {
 // ピッカー操作
 document.getElementById('pickerClose').addEventListener('click', closePicker);
 document.getElementById('pickerApplyCustom').addEventListener('click', () => {
-  if (activePickerContext?.mode === 'waist-hem-size') {
+  if (activePickerContext && activePickerContext.mode === 'waist-hem-size') {
     const waist = String(activePickerContext.waist || '').trim();
     const hemInput = document.getElementById('pickerHemInput');
     const hem = String(hemInput ? hemInput.value : (activePickerContext.hem || '')).trim();
@@ -1087,7 +1101,7 @@ document.getElementById('btnNewOrder').addEventListener('click', () => {
 
 document.getElementById('btnSaveOrder').addEventListener('click', () => {
   const idx = orders.findIndex((o) => o.id === currentOrder.id);
-  const snapshot = structuredClone(currentOrder);
+  const snapshot = deepClone(currentOrder);
   snapshot.updatedAt = new Date().toISOString();
   if (idx >= 0) {
     orders[idx] = snapshot;
@@ -1117,7 +1131,8 @@ function renderHistoryList() {
   }
 
   orders.forEach((ord) => {
-    const school = masters.find((m) => m.id === ord.schoolId)?.name || ord.customSchoolName || '未設定';
+    const foundSchool = masters.find((m) => m.id === ord.schoolId);
+    const school = (foundSchool && foundSchool.name) || ord.customSchoolName || '未設定';
     const div = document.createElement('div');
     div.className = 'history-item';
     div.innerHTML = `
@@ -1139,7 +1154,7 @@ els.historyList.addEventListener('click', (e) => {
   if (loadBtn) {
     const found = orders.find((o) => o.id === loadBtn.dataset.loadId);
     if (found) {
-      currentOrder = structuredClone(found);
+      currentOrder = deepClone(found);
       saveDraft();
       renderAll();
       els.historyModal.classList.add('hidden');
@@ -1167,18 +1182,20 @@ document.getElementById('btnExportCsv').addEventListener('click', () => {
   const lines = [headers.join(',')];
 
   orders.forEach((ord) => {
-    const school = masters.find((m) => m.id === ord.schoolId)?.name || ord.customSchoolName || '';
+    const foundSchool = masters.find((m) => m.id === ord.schoolId);
+    const school = (foundSchool && foundSchool.name) || ord.customSchoolName || '';
     let total = Number(ord.rightCustomAmount) || 0;
     ITEM_DEFINITIONS.forEach((def) => {
-      const r = ord.rows?.[def.id];
-      const qty = Number(r?.qty) || 0;
+      const r = ord.rows ? ord.rows[def.id] : null;
+      const qty = Number(r && r.qty) || 0;
       if (qty > 0) {
+        const mItem = getItemMaster(def.id, ord.schoolId);
         const defaultUp = def.id === 'neckwear'
           ? getNeckwearUnitPrice(ord)
           : def.id === 'belt'
             ? getBeltUnitPrice(ord)
-            : (getItemMaster(def.id, ord.schoolId)?.price ?? def.defaultPrice);
-        const up = r.unitPrice ?? defaultUp;
+            : coalesce(mItem && mItem.price, def.defaultPrice);
+        const up = coalesce(r.unitPrice, defaultUp);
         total += qty * Number(up || 0);
       }
     });
@@ -1192,7 +1209,7 @@ document.getElementById('btnExportCsv').addEventListener('click', () => {
       ord.graduation || '',
       ord.payment || '',
       total
-    ].map((v) => `"${String(v).replaceAll('"', '""')}"`);
+    ].map((v) => `"${String(v).replace(/"/g, '""')}"`);
     lines.push(row.join(','));
   });
 
