@@ -958,12 +958,12 @@ html, body {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 6mm 11mm 16mm 11mm;
+    margin: 0;
   }
 
   html, body {
-    width: 186mm;
-    height: 272mm;
+    width: 208mm;
+    height: 294mm;
     margin: 0;
     padding: 0;
     background: #ffffff;
@@ -977,8 +977,8 @@ html, body {
   .sheet-wrapper {
     position: relative;
     display: block;
-    width: 186mm;
-    height: 272mm;
+    width: 208mm;
+    height: 294mm;
     margin: 0;
     padding: 0;
     overflow: hidden;
@@ -988,8 +988,8 @@ html, body {
 
   .order-sheet {
     position: absolute;
-    top: 0;
-    left: 186mm;
+    top: 6mm;
+    left: 197mm;
     width: 272mm;
     height: 186mm;
     max-width: none;
