@@ -958,7 +958,7 @@ html, body {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 11mm;
+    margin: 6mm 11mm 16mm 11mm;
   }
 
   html, body {
@@ -995,7 +995,7 @@ html, body {
     max-width: none;
     min-width: 0;
     box-shadow: none;
-    padding: 4mm 4mm 4mm 5mm;
+    padding: 4mm 10mm 4mm 1mm;
     page-break-inside: avoid;
     break-inside: avoid;
     transform-origin: top left;
