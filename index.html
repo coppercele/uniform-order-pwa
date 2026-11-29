@@ -23,7 +23,6 @@
       <button type="button" id="btnHistory" class="tool-btn">履歴 <span id="historyCount" class="count-pill">0</span></button>
     </div>
     <div class="toolbar-right">
-      <button type="button" id="btnMasterSettings" class="tool-btn">学校・価格設定</button>
       <button type="button" id="btnPrint" class="tool-btn tool-btn-accent">印刷 / PDF</button>
     </div>
   </header>
@@ -219,47 +218,6 @@
         </div>
       </div>
       <div id="historyList" class="modal-body history-list"></div>
-    </div>
-  </div>
-
-  <!-- 学校・価格マスタ設定モーダル -->
-  <div id="masterModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
-    <div class="modal-card modal-card-wide">
-      <div class="modal-header">
-        <h2>単価・サイズ設定</h2>
-        <button type="button" class="modal-close" data-close="masterModal">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="master-tabs" role="tablist">
-          <button type="button" id="tabMasterCommon" class="master-tab-btn active" role="tab" aria-selected="true" data-master-tab="common">全校共通（左列：冬服・夏服）</button>
-          <button type="button" id="tabMasterSchool" class="master-tab-btn" role="tab" aria-selected="false" data-master-tab="school">学校別（中央列：体操服・右列：小物）</button>
-        </div>
-        <div id="masterSchoolBar" class="master-school-bar hidden">
-          <label for="masterSchoolSelect">編集する学校:</label>
-          <select id="masterSchoolSelect"></select>
-          <button type="button" id="btnAddSchool" class="tool-btn">+ 学校を追加</button>
-          <button type="button" id="btnRenameSchool" class="tool-btn">学校名を変更</button>
-          <button type="button" id="btnDeleteSchool" class="tool-btn tool-btn-danger">削除</button>
-        </div>
-        <p id="masterHint" class="master-hint">※ 左列（冬服・夏服）の単価とサイズ候補は、すべての学校に共通で適用されます。</p>
-        <div class="master-table-wrap">
-          <table class="master-table">
-            <thead>
-              <tr>
-                <th>区分</th>
-                <th>品名</th>
-                <th>単価（円）</th>
-                <th>サイズ候補（カンマ区切り）</th>
-              </tr>
-            </thead>
-            <tbody id="masterTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" id="btnResetMasters" class="tool-btn">初期値に戻す</button>
-        <button type="button" id="btnSaveMasters" class="tool-btn tool-btn-primary">設定を保存して閉じる</button>
-      </div>
     </div>
   </div>
 

@@ -1,20 +1,18 @@
 const STORAGE_KEYS = {
-  COMMON_ITEMS: 'nakamura_uniform_common_items_v1',
-  MASTERS: 'nakamura_uniform_masters_v1',
   ORDERS: 'nakamura_uniform_orders_v1',
   DRAFT: 'nakamura_uniform_draft_v1'
 };
 
 // 共通サイズ候補テンプレート
 const SIZE_PRESETS = {
-  blazer: ['150A', '155A', '160A', '165A', '170A', '175A', '180A', '185A', '160B', '170B', '175B'],
-  skirt: ['W60', 'W63', 'W66', 'W69', 'W72', 'W75', 'W78', 'W81', 'W85'],
-  skirtLength: ['48', '51', '54', '57', '60', '63', '66'],
-  pants: ['W64', 'W67', 'W70', 'W73', 'W76', 'W79', 'W82', 'W85', 'W88', 'W92'],
-  shirt: ['150', '155', '160', '165', '170', '175', '180', '185', 'S', 'M', 'L', 'LL'],
-  gymWear: ['SS', 'S', 'M', 'L', 'LL', '3L', '4L', '150', '160'],
-  shoes: ['22.0', '22.5', '23.0', '23.5', '24.0', '24.5', '25.0', '25.5', '26.0', '26.5', '27.0', '27.5', '28.0'],
-  accessory: ['S', 'M', 'L', 'LL', 'F']
+  blazer: ['JS', 'JM', 'SS', 'S', 'M', 'L', 'EL', 'BM', 'BL', 'BLL'],
+  skirt: ['W60', 'W63', 'W66', 'W69', 'W72', 'W75', 'W78', 'W80', 'W85', 'W90'],
+  skirtLength: ['51', '54', '57', '60'],
+  pants: ['W64', 'W67', 'W70', 'W73', 'W76', 'W79', 'W82', 'W85', 'W88', 'W92', 'W96', 'W100'],
+  shirt: ['JS', 'JM', 'SS', 'S', 'M', 'L', 'EL', 'BM', 'BL', 'BLL'],
+  gymWear: ['SS', 'S', 'M', 'L', 'LL', '3L', '4L', 'BL'],
+  shoes: ['21.0', '21.5', '22.0', '22.5', '23.0', '23.5', '24.0', '24.5', '25.0', '25.5', '26.0', '26.5', '27.0', '27.5', '28.0', '29.0', '30.0'],
+  accessory: ['S', 'M', 'L', 'LL']
 };
 
 // 商品定義（伝票上の並びと一致）
@@ -41,15 +39,19 @@ const ITEM_DEFINITIONS = [
   { id: 'slippers', section: 'center', name: 'スリッパ', defaultPrice: 0, hint: '', sizes: ['S', 'M', 'L', 'LL'] },
 
   // 右列：小物
-  { id: 'hat', section: 'right', name: '帽　子', defaultPrice: 0, hint: '', sizes: SIZE_PRESETS.accessory },
-  { id: 'bag', section: 'right', name: 'バッグ', defaultPrice: 0, hint: '', sizes: ['F'] },
-  { id: 'belt', section: 'right', name: 'ベルト', defaultPrice: 0, hint: '', sizes: ['F', 'L'] },
+  { id: 'hat', section: 'right', name: '帽　子', defaultPrice: 0, hint: '', sizes: SIZE_PRESETS.accessory, freeAmount: true },
+  { id: 'bag', section: 'right', name: 'バッグ', defaultPrice: 0, hint: '', sizes: ['F'], freeAmount: true },
+  { id: 'belt', section: 'right', name: '布ベルト革ベルト', defaultPrice: 1000, hint: '630・1550', sizes: ['F', 'L'], isBelt: true },
   { id: 'badge', section: 'right', name: 'バッジ', defaultPrice: 1100, hint: '1100', sizes: ['F'] },
-  { id: 'helmet', section: 'right', name: 'ヘルメット', defaultPrice: 0, hint: '', sizes: ['M', 'L'] }
+  { id: 'helmet', section: 'right', name: 'ヘルメット', defaultPrice: 0, hint: '', sizes: ['M', 'L'], freeAmount: true }
 ];
 
 function isCommonItem(def) {
   return def.section === 'left-winter' || def.section === 'left-summer';
+}
+
+function isSchoolMasterItem(def) {
+  return !isCommonItem(def) && !def.freeAmount;
 }
 
 function buildDefaultCommonItems() {
@@ -66,10 +68,11 @@ function buildDefaultCommonItems() {
 
 function buildDefaultSchoolItems(overrides = {}) {
   const map = {};
-  ITEM_DEFINITIONS.filter((d) => !isCommonItem(d)).forEach((def) => {
+  ITEM_DEFINITIONS.filter(isSchoolMasterItem).forEach((def) => {
     map[def.id] = {
       price: overrides[def.id]?.price ?? def.defaultPrice,
-      sizes: overrides[def.id]?.sizes ?? [...def.sizes]
+      sizes: overrides[def.id]?.sizes ?? [...def.sizes],
+      ...(def.isBelt ? { leatherPrice: overrides[def.id]?.leatherPrice ?? 1500 } : {})
     };
   });
   return map;
@@ -80,53 +83,100 @@ const DEFAULT_MASTERS = [
     id: 'yukuhashi',
     name: '行橋',
     items: buildDefaultSchoolItems({
-      toreShirt: { price: 4800 },
-      torePants: { price: 4200 },
-      gymHalfShirt: { price: 2400 },
-      shortPants: { price: 2300 },
-      gymShoes: { price: 3200 },
-      uwabaki: { price: 1800 },
-      slippers: { price: 1200 },
-      hat: { price: 2500 },
-      bag: { price: 5500 },
-      belt: { price: 1500 },
-      helmet: { price: 3800 }
+      toreShirt: { price: 7800 },
+      torePants: { price: 4400 },
+      gymHalfShirt: { price: 4300 },
+      shortPants: { price: 2980 },
+      gymShoes: { price: 3670 },
+      uwabaki: { price: 1100 },
+      slippers: { price: 1780 },
+      belt: { price: 630, leatherPrice: 1550 }
     })
   },
   {
     id: 'izumi',
     name: '泉',
     items: buildDefaultSchoolItems({
-      toreShirt: { price: 4900 },
-      torePants: { price: 4300 },
-      gymHalfShirt: { price: 2500 },
-      shortPants: { price: 2400 },
-      gymShoes: { price: 3300 },
-      uwabaki: { price: 1800 },
-      slippers: { price: 1200 },
-      hat: { price: 2600 },
-      bag: { price: 5800 },
-      belt: { price: 1500 },
-      helmet: { price: 3900 }
+      toreShirt: { price: 5950 },
+      torePants: { price: 5753 },
+      gymHalfShirt: { price: 3100 },
+      shortPants: { price: 2500 },
+      gymShoes: { price: 3870 },
+      uwabaki: { price: 1100 },
+      slippers: { price: 1780 },
+      belt: { price: 630, leatherPrice: 1550 }
+    })
+  },
+  {
+    id: 'imamoto',
+    name: '今元',
+    items: buildDefaultSchoolItems({
+      toreShirt: { price: 5800 },
+      torePants: { price: 5150 },
+      gymHalfShirt: { price: 3950 },
+      shortPants: { price: 3600 },
+      gymShoes: { price: 3870 },
+      uwabaki: { price: 1100 },
+      slippers: { price: 1780 },
+      belt: { price: 630, leatherPrice: 1550 }
+    })
+  },
+  {
+    id: 'nagao',
+    name: '長峡',
+    items: buildDefaultSchoolItems({
+      toreShirt: { price: 5750 },
+      torePants: { price: 4550 },
+      gymHalfShirt: { price: 3250 },
+      shortPants: { price: 3250 },
+      gymShoes: { price: 3880 },
+      uwabaki: { price: 1100 },
+      slippers: { price: 1780 },
+      belt: { price: 630, leatherPrice: 1550 }
+    })
+  },
+  {
+    id: 'chukyo',
+    name: '中京',
+    items: buildDefaultSchoolItems({
+      toreShirt: { price: 7530 },
+      torePants: { price: 6100 },
+      gymHalfShirt: { price: 3700 },
+      shortPants: { price: 3700 },
+      gymShoes: { price: 3670 },
+      uwabaki: { price: 1100 },
+      slippers: { price: 1780 },
+      belt: { price: 630, leatherPrice: 1550 }
+    })
+  },
+  {
+    id: 'katsuyama',
+    name: '勝山',
+    items: buildDefaultSchoolItems({
+      toreShirt: { price: 6700 },
+      torePants: { price: 5290 },
+      gymHalfShirt: { price: 3630 },
+      shortPants: { price: 3780 },
+      gymShoes: { price: 3670 },
+      uwabaki: { price: 1100 },
+      slippers: { price: 1780 },
+      belt: { price: 630, leatherPrice: 1550 }
     })
   },
   {
     id: 'nakatsu',
     name: '仲津',
     items: buildDefaultSchoolItems({
-      toreShirt: { price: 4700 },
-      torePants: { price: 4100 },
-      gymHalfShirt: { price: 2300 },
-      shortPants: { price: 2200 },
-      gymShoes: { price: 3100 },
-      uwabaki: { price: 1700 },
-      slippers: { price: 1100 },
-      hat: { price: 2400 },
-      bag: { price: 5400 },
-      belt: { price: 1500 },
-      helmet: { price: 3800 }
+      toreShirt: { price: 5580 },
+      torePants: { price: 3760 },
+      gymHalfShirt: { price: 2540 },
+      shortPants: { price: 2630 },
+      gymShoes: { price: 3670 },
+      uwabaki: { price: 1100 },
+      slippers: { price: 1780 },
+      belt: { price: 630, leatherPrice: 1550 }
     })
-  }
+  },
 ];
 
 function createEmptyOrder(schoolId = 'yukuhashi') {
@@ -154,6 +204,9 @@ function createEmptyOrder(schoolId = 'yukuhashi') {
     graduation: '',
     payment: '',
     neckType: '',
+    neckTypes: [],
+    beltType: '',
+    beltTypes: [],
     rightCustomName: '',
     rightCustomAmount: '',
     rows,
@@ -161,8 +214,8 @@ function createEmptyOrder(schoolId = 'yukuhashi') {
   };
 }
 
-let commonItems = loadCommonItems();
-let masters = loadMasters();
+const commonItems = buildDefaultCommonItems();
+const masters = DEFAULT_MASTERS;
 let orders = loadOrders();
 let currentOrder = loadDraft() || createEmptyOrder(masters[0]?.id || 'yukuhashi');
 let activePickerContext = null;
@@ -194,93 +247,8 @@ const els = {
   pickerCustomInput: document.getElementById('pickerCustomInput'),
   historyModal: document.getElementById('historyModal'),
   historyList: document.getElementById('historyList'),
-  masterModal: document.getElementById('masterModal'),
-  masterSchoolBar: document.getElementById('masterSchoolBar'),
-  masterHint: document.getElementById('masterHint'),
-  tabMasterCommon: document.getElementById('tabMasterCommon'),
-  tabMasterSchool: document.getElementById('tabMasterSchool'),
-  masterSchoolSelect: document.getElementById('masterSchoolSelect'),
-  masterTableBody: document.getElementById('masterTableBody'),
   toast: document.getElementById('toast')
 };
-
-function loadCommonItems() {
-  const defaults = buildDefaultCommonItems();
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.COMMON_ITEMS);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') {
-        ITEM_DEFINITIONS.filter(isCommonItem).forEach((def) => {
-          const item = parsed[def.id];
-          if (item && typeof item === 'object') {
-            defaults[def.id] = {
-              price: Number(item.price ?? def.defaultPrice) || 0,
-              sizes: Array.isArray(item.sizes) ? item.sizes : [...def.sizes],
-              ...(def.isNeckwear ? { ribbonPrice: Number(item.ribbonPrice ?? 2000) || 0 } : {})
-            };
-          }
-        });
-        return defaults;
-      }
-    }
-    // 初回マイグレーション: 既存の学校マスタ先頭から共通項目を引き継ぐ
-    const rawMasters = localStorage.getItem(STORAGE_KEYS.MASTERS);
-    if (rawMasters) {
-      const parsedMasters = JSON.parse(rawMasters);
-      const firstSchoolItems = Array.isArray(parsedMasters) ? parsedMasters[0]?.items : null;
-      if (firstSchoolItems && typeof firstSchoolItems === 'object') {
-        ITEM_DEFINITIONS.filter(isCommonItem).forEach((def) => {
-          const item = firstSchoolItems[def.id];
-          if (item && typeof item === 'object') {
-            defaults[def.id] = {
-              price: Number(item.price ?? def.defaultPrice) || 0,
-              sizes: Array.isArray(item.sizes) ? item.sizes : [...def.sizes],
-              ...(def.isNeckwear ? { ribbonPrice: 2000 } : {})
-            };
-          }
-        });
-      }
-    }
-  } catch (e) {
-    console.warn('共通項目マスタ読み込みエラー', e);
-  }
-  return defaults;
-}
-
-function saveCommonItems() {
-  localStorage.setItem(STORAGE_KEYS.COMMON_ITEMS, JSON.stringify(commonItems));
-}
-
-function loadMasters() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.MASTERS);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        parsed.forEach((school) => {
-          if (!school.items || typeof school.items !== 'object') {
-            school.items = buildDefaultSchoolItems();
-          } else {
-            ITEM_DEFINITIONS.filter((d) => !isCommonItem(d)).forEach((def) => {
-              if (!school.items[def.id]) {
-                school.items[def.id] = { price: def.defaultPrice, sizes: [...def.sizes] };
-              }
-            });
-          }
-        });
-        return parsed;
-      }
-    }
-  } catch (e) {
-    console.warn('マスタ読み込みエラー', e);
-  }
-  return structuredClone(DEFAULT_MASTERS);
-}
-
-function saveMasters() {
-  localStorage.setItem(STORAGE_KEYS.MASTERS, JSON.stringify(masters));
-}
 
 function loadOrders() {
   try {
@@ -337,17 +305,69 @@ function getItemMaster(itemId, schoolId = currentOrder.schoolId) {
   return school?.items?.[itemId];
 }
 
-function getUnitPrice(itemId) {
-  const row = currentOrder.rows[itemId] || {};
+function getSelectedNeckTypes(order = currentOrder) {
+  if (Array.isArray(order?.neckTypes)) {
+    return order.neckTypes.filter((v) => v === 'ネクタイ' || v === 'リボン');
+  }
+  if (order?.neckType === 'ネクタイ' || order?.neckType === 'リボン') {
+    return [order.neckType];
+  }
+  return [];
+}
+
+function getNeckwearUnitPrice(order = currentOrder) {
+  const selected = getSelectedNeckTypes(order);
+  const tiePrice = Number(commonItems.neckwear?.price ?? 2500);
+  const ribbonPrice = Number(commonItems.neckwear?.ribbonPrice ?? 2000);
+  const hasTie = selected.includes('ネクタイ');
+  const hasRibbon = selected.includes('リボン');
+  if (hasTie && hasRibbon) {
+    return tiePrice + ribbonPrice;
+  }
+  if (hasRibbon) {
+    return ribbonPrice;
+  }
+  return tiePrice;
+}
+
+function getSelectedBeltTypes(order = currentOrder) {
+  if (Array.isArray(order?.beltTypes)) {
+    return order.beltTypes.filter((v) => v === '布ベルト' || v === '革ベルト');
+  }
+  if (order?.beltType === '布ベルト' || order?.beltType === '革ベルト') {
+    return [order.beltType];
+  }
+  return [];
+}
+
+function getBeltUnitPrice(order = currentOrder) {
+  const selected = getSelectedBeltTypes(order);
+  const beltMaster = getItemMaster('belt', order.schoolId);
+  const clothPrice = Number(beltMaster?.price ?? 1000);
+  const leatherPrice = Number(beltMaster?.leatherPrice ?? 1500);
+  const hasCloth = selected.includes('布ベルト');
+  const hasLeather = selected.includes('革ベルト');
+  if (hasCloth && hasLeather) {
+    return clothPrice + leatherPrice;
+  }
+  if (hasLeather) {
+    return leatherPrice;
+  }
+  return clothPrice;
+}
+
+function getUnitPrice(itemId, order = currentOrder) {
+  const row = order.rows?.[itemId] || {};
   if (row.unitPrice !== null && row.unitPrice !== undefined && row.unitPrice !== '') {
     return Number(row.unitPrice) || 0;
   }
   if (itemId === 'neckwear') {
-    return currentOrder.neckType === 'リボン'
-      ? Number(commonItems.neckwear?.ribbonPrice ?? 2000)
-      : Number(commonItems.neckwear?.price ?? 2500);
+    return getNeckwearUnitPrice(order);
   }
-  return Number(getItemMaster(itemId)?.price ?? 0);
+  if (itemId === 'belt') {
+    return getBeltUnitPrice(order);
+  }
+  return Number(getItemMaster(itemId, order.schoolId)?.price ?? 0);
 }
 
 function getRowTotal(itemId) {
@@ -375,6 +395,12 @@ function populateSchoolSelect() {
   customOpt.textContent = 'その他（手入力）';
   els.schoolSelect.appendChild(customOpt);
 
+  if (
+    currentOrder.schoolId !== '__custom__' &&
+    !masters.some((m) => m.id === currentOrder.schoolId)
+  ) {
+    currentOrder.schoolId = masters[0]?.id || '__custom__';
+  }
   els.schoolSelect.value = currentOrder.schoolId || masters[0]?.id || '__custom__';
   if (currentOrder.schoolId === '__custom__') {
     els.schoolCustomInput.classList.remove('hidden');
@@ -400,11 +426,12 @@ function renderStandardRow(def) {
   const tdName = document.createElement('td');
   tdName.className = 'item-name-cell' + (def.smallText ? ' small-text' : '');
   if (def.isNeckwear) {
+    const selectedNeckTypes = getSelectedNeckTypes(currentOrder);
     tdName.innerHTML = `
       <div class="neck-toggle-wrap">
-        <button type="button" class="neck-btn ${currentOrder.neckType === 'ネクタイ' ? 'active' : ''}" data-neck="ネクタイ">ネクタイ</button>
+        <button type="button" class="neck-btn ${selectedNeckTypes.includes('ネクタイ') ? 'active' : ''}" data-neck="ネクタイ">ネクタイ</button>
         <span>・</span>
-        <button type="button" class="neck-btn ${currentOrder.neckType === 'リボン' ? 'active' : ''}" data-neck="リボン">リボン</button>
+        <button type="button" class="neck-btn ${selectedNeckTypes.includes('リボン') ? 'active' : ''}" data-neck="リボン">リボン</button>
       </div>
     `;
   } else {
@@ -445,6 +472,20 @@ function renderTotalRow(label, amount, colspan = 3) {
     <td class="total-amount">${formatYen(amount)}</td>
   `;
   return tr;
+}
+
+function updateGrandTotalDisplay() {
+  let grandTotal = Number(currentOrder.rightCustomAmount) || 0;
+  ITEM_DEFINITIONS.forEach((def) => {
+    grandTotal += getRowTotal(def.id);
+  });
+  const grandTotalEl = document.getElementById('grandTotalAmount');
+  if (grandTotalEl) {
+    grandTotalEl.textContent = formatYen(grandTotal);
+  }
+  if (els.stubTotal) {
+    els.stubTotal.textContent = grandTotal > 0 ? `${formatYen(grandTotal)}円` : '';
+  }
 }
 
 function renderTablesAndTotals() {
@@ -499,14 +540,42 @@ function renderTablesAndTotals() {
     accessoriesTotal += total;
 
     const tr = document.createElement('tr');
-    const qtyBadge = Number(row.qty) > 1 ? ` ×${row.qty}` : '';
-    tr.innerHTML = `
-      <td class="item-name-cell tap-cell" data-action="pick-qty" data-item-id="${def.id}">${def.name}${qtyBadge}</td>
-      <td class="tap-cell price-cell ${total > 0 ? 'has-total' : ''}" data-action="edit-right-item" data-item-id="${def.id}">
-        <span class="price-main">${formatYen(total)}</span>
-        <span class="price-hint">${def.hint || (unitPrice > 0 ? String(unitPrice) : '')}</span>
-      </td>
-    `;
+    if (def.freeAmount) {
+      tr.innerHTML = `
+        <td class="item-name-cell">${def.name}</td>
+        <td class="price-cell free-amount-cell">
+          <input type="text" inputmode="numeric" class="right-amount-input" data-free-amount-id="${def.id}" value="${formatYen(total)}" placeholder="金額入力" autocomplete="off">
+        </td>
+      `;
+    } else if (def.isBelt) {
+      const selectedBeltTypes = getSelectedBeltTypes(currentOrder);
+      const beltMaster = getItemMaster('belt');
+      const beltHint = `${beltMaster?.price ?? 1000}・${beltMaster?.leatherPrice ?? 1500}`;
+      const qtyBadge = Number(row.qty) > 1 ? `<span class="belt-qty-badge">×${row.qty}</span>` : '';
+      tr.innerHTML = `
+        <td class="item-name-cell">
+          <div class="neck-toggle-wrap">
+            <button type="button" class="neck-btn belt-btn ${selectedBeltTypes.includes('布ベルト') ? 'active' : ''}" data-belt="布ベルト">布ベルト</button>
+            <span>・</span>
+            <button type="button" class="neck-btn belt-btn ${selectedBeltTypes.includes('革ベルト') ? 'active' : ''}" data-belt="革ベルト">革ベルト</button>
+            ${qtyBadge}
+          </div>
+        </td>
+        <td class="tap-cell price-cell ${total > 0 ? 'has-total' : ''}" data-action="edit-right-item" data-item-id="${def.id}">
+          <span class="price-main">${formatYen(total)}</span>
+          <span class="price-hint">${beltHint}</span>
+        </td>
+      `;
+    } else {
+      const qtyBadge = Number(row.qty) > 1 ? ` ×${row.qty}` : '';
+      tr.innerHTML = `
+        <td class="item-name-cell tap-cell" data-action="pick-qty" data-item-id="${def.id}">${def.name}${qtyBadge}</td>
+        <td class="tap-cell price-cell ${total > 0 ? 'has-total' : ''}" data-action="edit-right-item" data-item-id="${def.id}">
+          <span class="price-main">${formatYen(total)}</span>
+          <span class="price-hint">${def.hint || (unitPrice > 0 ? String(unitPrice) : '')}</span>
+        </td>
+      `;
+    }
     els.rightTableBody.appendChild(tr);
   });
 
@@ -517,17 +586,51 @@ function renderTablesAndTotals() {
     <td class="item-name-cell">
       <input type="text" id="rightCustomNameInput" class="custom-item-input" value="${escapeHtml(currentOrder.rightCustomName)}" placeholder="">
     </td>
-    <td class="tap-cell price-cell ${customAmt > 0 ? 'has-total' : ''}" data-action="edit-custom-amount">
-      <span class="price-main">${formatYen(customAmt)}</span>
+    <td class="price-cell free-amount-cell">
+      <input type="text" inputmode="numeric" id="rightCustomAmountInput" class="right-amount-input" data-free-amount-id="__custom__" value="${formatYen(customAmt)}" placeholder="金額入力" autocomplete="off">
     </td>
   `;
   els.rightTableBody.appendChild(customTr);
 
   const grandTotal = winterTotal + summerTotal + gymTotal + accessoriesTotal + customAmt;
-  els.rightTableBody.appendChild(renderTotalRow('総　合　計', grandTotal, 1));
+  const grandTotalRow = renderTotalRow('総　合　計', grandTotal, 1);
+  const grandTotalCell = grandTotalRow.querySelector('.total-amount');
+  if (grandTotalCell) {
+    grandTotalCell.id = 'grandTotalAmount';
+  }
+  els.rightTableBody.appendChild(grandTotalRow);
   if (els.stubTotal) {
     els.stubTotal.textContent = grandTotal > 0 ? `${formatYen(grandTotal)}円` : '';
   }
+
+  // 右列の自由金額入力リスナー（帽子・バッグ・ヘルメット・予備空欄）
+  els.rightTableBody.querySelectorAll('.right-amount-input').forEach((inp) => {
+    const itemId = inp.dataset.freeAmountId;
+    inp.addEventListener('focus', (e) => {
+      e.target.value = e.target.value.replaceAll(',', '');
+    });
+    inp.addEventListener('input', (e) => {
+      const normalized = e.target.value
+        .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+        .replace(/[^0-9]/g, '');
+      const amount = Number(normalized) || 0;
+      if (itemId === '__custom__') {
+        currentOrder.rightCustomAmount = amount > 0 ? String(amount) : '';
+      } else if (amount > 0) {
+        currentOrder.rows[itemId].unitPrice = amount;
+        currentOrder.rows[itemId].qty = '1';
+      } else {
+        currentOrder.rows[itemId].unitPrice = null;
+        currentOrder.rows[itemId].qty = '';
+      }
+      saveDraft();
+      updateGrandTotalDisplay();
+    });
+    inp.addEventListener('blur', (e) => {
+      const val = itemId === '__custom__' ? (Number(currentOrder.rightCustomAmount) || 0) : getRowTotal(itemId);
+      e.target.value = formatYen(val);
+    });
+  });
 
   // 右列の予備品名入力リスナー
   const customNameInput = document.getElementById('rightCustomNameInput');
@@ -620,7 +723,7 @@ function buildSplitSection({
   inputType = 'text',
   inputMode = '',
   showInput = false,
-  onChange = () => {}
+  onChange = () => { }
 }) {
   const section = document.createElement('div');
   section.className = 'picker-split-section';
@@ -721,27 +824,27 @@ function openWaistHemPicker({
 
   const hemSection = hemNumericOnly
     ? buildSplitSection({
-        label: '裾',
-        placeholder: '数値を入力（例: 72）',
-        options: [],
-        initialValue: initialHem,
-        inputId: 'pickerHemInput',
-        inputType: 'number',
-        inputMode: 'decimal',
-        showInput: true,
-        onChange: (val) => {
-          if (activePickerContext) activePickerContext.hem = val;
-        }
-      })
+      label: '裾',
+      placeholder: '数値を入力（例: 72）',
+      options: [],
+      initialValue: initialHem,
+      inputId: 'pickerHemInput',
+      inputType: 'number',
+      inputMode: 'decimal',
+      showInput: true,
+      onChange: (val) => {
+        if (activePickerContext) activePickerContext.hem = val;
+      }
+    })
     : buildSplitSection({
-        label: '裾',
-        options: hemOptions,
-        initialValue: initialHem,
-        showInput: false,
-        onChange: (val) => {
-          if (activePickerContext) activePickerContext.hem = val;
-        }
-      });
+      label: '裾',
+      options: hemOptions,
+      initialValue: initialHem,
+      showInput: false,
+      onChange: (val) => {
+        if (activePickerContext) activePickerContext.hem = val;
+      }
+    });
 
   els.pickerBody.append(waistSection, hemSection);
   els.pickerOverlay.classList.remove('hidden');
@@ -787,18 +890,40 @@ function applyPickerValue(val) {
 
 // テーブル内のタップイベント委譲
 document.getElementById('orderSheet').addEventListener('click', (e) => {
-  // ネクタイ・リボン切替（選択中を再タップで無選択に解除）
+  // 布ベルト・革ベルト複数選択切替（選択中を再タップで個別解除）
+  const beltBtn = e.target.closest('.belt-btn');
+  if (beltBtn) {
+    const selected = beltBtn.dataset.belt;
+    const current = getSelectedBeltTypes(currentOrder);
+    const next = current.includes(selected)
+      ? current.filter((v) => v !== selected)
+      : [...current, selected];
+    currentOrder.beltTypes = next;
+    currentOrder.beltType = next.join('・');
+    if (next.length === 0) {
+      currentOrder.rows.belt.qty = '';
+    } else if (!currentOrder.rows.belt.qty) {
+      currentOrder.rows.belt.qty = '1';
+    }
+    saveDraft();
+    renderTablesAndTotals();
+    return;
+  }
+
+  // ネクタイ・リボン複数選択切替（選択中を再タップで個別解除）
   const neckBtn = e.target.closest('.neck-btn');
   if (neckBtn) {
     const selected = neckBtn.dataset.neck;
-    if (currentOrder.neckType === selected) {
-      currentOrder.neckType = '';
+    const current = getSelectedNeckTypes(currentOrder);
+    const next = current.includes(selected)
+      ? current.filter((v) => v !== selected)
+      : [...current, selected];
+    currentOrder.neckTypes = next;
+    currentOrder.neckType = next.join('・');
+    if (next.length === 0) {
       currentOrder.rows.neckwear.qty = '';
-    } else {
-      currentOrder.neckType = selected;
-      if (!currentOrder.rows.neckwear.qty) {
-        currentOrder.rows.neckwear.qty = '1';
-      }
+    } else if (!currentOrder.rows.neckwear.qty) {
+      currentOrder.rows.neckwear.qty = '1';
     }
     saveDraft();
     renderTablesAndTotals();
@@ -1047,14 +1172,11 @@ document.getElementById('btnExportCsv').addEventListener('click', () => {
       const r = ord.rows?.[def.id];
       const qty = Number(r?.qty) || 0;
       if (qty > 0) {
-        let defaultUp;
-        if (def.id === 'neckwear') {
-          defaultUp = ord.neckType === 'リボン'
-            ? (commonItems.neckwear?.ribbonPrice ?? 2000)
-            : (commonItems.neckwear?.price ?? 2500);
-        } else {
-          defaultUp = getItemMaster(def.id, ord.schoolId)?.price ?? def.defaultPrice;
-        }
+        const defaultUp = def.id === 'neckwear'
+          ? getNeckwearUnitPrice(ord)
+          : def.id === 'belt'
+            ? getBeltUnitPrice(ord)
+            : (getItemMaster(def.id, ord.schoolId)?.price ?? def.defaultPrice);
         const up = r.unitPrice ?? defaultUp;
         total += qty * Number(up || 0);
       }
@@ -1080,206 +1202,6 @@ document.getElementById('btnExportCsv').addEventListener('click', () => {
   a.download = `student_orders_${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
-});
-
-// 学校・価格マスタ設定モーダル
-let activeMasterTab = 'common';
-let editingSchoolId = masters[0]?.id;
-
-document.getElementById('btnMasterSettings').addEventListener('click', () => {
-  commonItems = loadCommonItems();
-  masters = loadMasters();
-  editingSchoolId = currentOrder.schoolId !== '__custom__' ? currentOrder.schoolId : masters[0]?.id;
-  renderMasterModal();
-  els.masterModal.classList.remove('hidden');
-});
-
-function renderMasterModal() {
-  const isCommon = activeMasterTab === 'common';
-  els.tabMasterCommon.classList.toggle('active', isCommon);
-  els.tabMasterCommon.setAttribute('aria-selected', String(isCommon));
-  els.tabMasterSchool.classList.toggle('active', !isCommon);
-  els.tabMasterSchool.setAttribute('aria-selected', String(!isCommon));
-
-  els.masterSchoolBar.classList.toggle('hidden', isCommon);
-  els.masterHint.textContent = isCommon
-    ? '※ 左列（冬服・夏服）の単価とサイズ候補は、すべての学校に共通で適用されます。'
-    : '※ 中央列（体操服）と右列（小物）の単価とサイズ候補が、選択した学校に反映されます。';
-
-  const sectionLabels = {
-    'left-winter': '冬服',
-    'left-summer': '夏服',
-    center: '体操服',
-    right: '小物'
-  };
-
-  els.masterTableBody.innerHTML = '';
-
-  if (isCommon) {
-    ITEM_DEFINITIONS.filter(isCommonItem).forEach((def) => {
-      const conf = commonItems[def.id] || { price: def.defaultPrice, sizes: def.sizes };
-      const priceCellHtml = def.isNeckwear
-        ? `<div class="neck-price-inputs">
-            <label>ネクタイ <input type="number" class="master-price-input" data-item-id="${def.id}" value="${conf.price ?? 2500}" min="0" step="10"></label>
-            <label>リボン <input type="number" class="master-ribbon-price-input" data-item-id="${def.id}" value="${conf.ribbonPrice ?? 2000}" min="0" step="10"></label>
-          </div>`
-        : `<input type="number" class="master-price-input" data-item-id="${def.id}" value="${conf.price ?? 0}" min="0" step="10">`;
-
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td>${sectionLabels[def.section]}</td>
-        <td>${def.name}</td>
-        <td>${priceCellHtml}</td>
-        <td><input type="text" class="master-sizes-input" data-item-id="${def.id}" value="${(conf.sizes || []).join(', ')}"></td>
-      `;
-      els.masterTableBody.appendChild(tr);
-    });
-    return;
-  }
-
-  els.masterSchoolSelect.innerHTML = '';
-  masters.forEach((m) => {
-    const opt = document.createElement('option');
-    opt.value = m.id;
-    opt.textContent = m.name + '中学校';
-    els.masterSchoolSelect.appendChild(opt);
-  });
-  els.masterSchoolSelect.value = editingSchoolId;
-
-  const school = masters.find((m) => m.id === editingSchoolId) || masters[0];
-  ITEM_DEFINITIONS.filter((d) => !isCommonItem(d)).forEach((def) => {
-    const conf = school.items[def.id] || { price: def.defaultPrice, sizes: def.sizes };
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>${sectionLabels[def.section]}</td>
-      <td>${def.name}</td>
-      <td><input type="number" class="master-price-input" data-item-id="${def.id}" value="${conf.price ?? 0}" min="0" step="10"></td>
-      <td><input type="text" class="master-sizes-input" data-item-id="${def.id}" value="${(conf.sizes || []).join(', ')}"></td>
-    `;
-    els.masterTableBody.appendChild(tr);
-  });
-}
-
-function collectMasterInputs() {
-  if (activeMasterTab === 'common') {
-    els.masterTableBody.querySelectorAll('.master-price-input').forEach((inp) => {
-      const id = inp.dataset.itemId;
-      if (!commonItems[id]) commonItems[id] = { price: 0, sizes: [] };
-      commonItems[id].price = Number(inp.value) || 0;
-    });
-
-    const ribbonInp = els.masterTableBody.querySelector('.master-ribbon-price-input');
-    if (ribbonInp) {
-      const id = ribbonInp.dataset.itemId;
-      if (!commonItems[id]) commonItems[id] = { price: 2500, sizes: ['F'] };
-      commonItems[id].ribbonPrice = Number(ribbonInp.value) || 0;
-    }
-
-    els.masterTableBody.querySelectorAll('.master-sizes-input').forEach((inp) => {
-      const id = inp.dataset.itemId;
-      if (!commonItems[id]) commonItems[id] = { price: 0, sizes: [] };
-      commonItems[id].sizes = inp.value
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-    });
-    return;
-  }
-
-  const school = masters.find((m) => m.id === editingSchoolId);
-  if (!school) return;
-
-  els.masterTableBody.querySelectorAll('.master-price-input').forEach((inp) => {
-    const id = inp.dataset.itemId;
-    if (!school.items[id]) school.items[id] = { price: 0, sizes: [] };
-    school.items[id].price = Number(inp.value) || 0;
-  });
-
-  els.masterTableBody.querySelectorAll('.master-sizes-input').forEach((inp) => {
-    const id = inp.dataset.itemId;
-    if (!school.items[id]) school.items[id] = { price: 0, sizes: [] };
-    school.items[id].sizes = inp.value
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-  });
-}
-
-document.querySelectorAll('[data-master-tab]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const nextTab = btn.dataset.masterTab;
-    if (nextTab === activeMasterTab) return;
-    collectMasterInputs();
-    activeMasterTab = nextTab;
-    renderMasterModal();
-  });
-});
-
-els.masterSchoolSelect.addEventListener('change', (e) => {
-  collectMasterInputs();
-  editingSchoolId = e.target.value;
-  renderMasterModal();
-});
-
-document.getElementById('btnAddSchool').addEventListener('click', () => {
-  const name = prompt('追加する中学校名を入力してください（「中学校」は不要）');
-  if (!name || !name.trim()) return;
-  collectMasterInputs();
-  const newSchool = {
-    id: 'sch_' + Date.now(),
-    name: name.trim(),
-    items: buildDefaultSchoolItems()
-  };
-  masters.push(newSchool);
-  editingSchoolId = newSchool.id;
-  renderMasterModal();
-});
-
-document.getElementById('btnRenameSchool').addEventListener('click', () => {
-  const school = masters.find((m) => m.id === editingSchoolId);
-  if (!school) return;
-  const name = prompt('新しい学校名を入力してください（「中学校」は不要）', school.name);
-  if (name && name.trim()) {
-    school.name = name.trim();
-    renderMasterModal();
-  }
-});
-
-document.getElementById('btnDeleteSchool').addEventListener('click', () => {
-  if (masters.length <= 1) {
-    alert('最後の1校は削除できません。');
-    return;
-  }
-  const school = masters.find((m) => m.id === editingSchoolId);
-  if (!school || !confirm(`${school.name}中学校 を削除しますか？`)) return;
-  masters = masters.filter((m) => m.id !== editingSchoolId);
-  editingSchoolId = masters[0].id;
-  if (currentOrder.schoolId === school.id) {
-    currentOrder.schoolId = masters[0].id;
-  }
-  renderMasterModal();
-});
-
-document.getElementById('btnResetMasters').addEventListener('click', () => {
-  if (activeMasterTab === 'common') {
-    if (!confirm('全校共通項目（左列：冬服・夏服）の設定を初期状態に戻しますか？')) return;
-    commonItems = buildDefaultCommonItems();
-    renderMasterModal();
-    return;
-  }
-  if (!confirm('学校別設定（中央列：体操服・右列：小物）をすべて初期状態に戻しますか？')) return;
-  masters = structuredClone(DEFAULT_MASTERS);
-  editingSchoolId = masters[0].id;
-  renderMasterModal();
-});
-
-document.getElementById('btnSaveMasters').addEventListener('click', () => {
-  collectMasterInputs();
-  saveCommonItems();
-  saveMasters();
-  renderAll();
-  els.masterModal.classList.add('hidden');
-  showToast('設定を保存しました');
 });
 
 // モーダル閉じる共通処理
