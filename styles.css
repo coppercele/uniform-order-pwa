@@ -962,8 +962,8 @@ html, body {
   }
 
   html, body {
-    width: 196mm;
-    height: 274mm;
+    width: 200mm;
+    height: 280mm;
     margin: 0;
     padding: 0;
     background: #ffffff;
@@ -977,8 +977,8 @@ html, body {
   .sheet-wrapper {
     position: relative;
     display: block;
-    width: 196mm;
-    height: 274mm;
+    width: 200mm;
+    height: 280mm;
     margin: 0;
     padding: 0;
     overflow: hidden;
@@ -988,14 +988,14 @@ html, body {
 
   .order-sheet {
     position: absolute;
-    top: 4mm;
-    left: 190mm;
-    width: 268mm;
-    height: 184mm;
+    top: 0;
+    left: 198mm;
+    width: 280mm;
+    height: 196mm;
     max-width: none;
     min-width: 0;
     box-shadow: none;
-    padding: 4mm 10mm 4mm 1mm;
+    padding: 2mm 4mm 2mm 1mm;
     page-break-inside: avoid;
     break-inside: avoid;
     transform-origin: top left;
