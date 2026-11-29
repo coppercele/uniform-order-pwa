@@ -1,4 +1,4 @@
-const CACHE_NAME = 'uniform-order-pwa-v20';
+const CACHE_NAME = 'uniform-order-pwa-v21';
 const ASSETS = [
   './',
   './index.html',
