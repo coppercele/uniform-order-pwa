@@ -247,6 +247,7 @@ const els = {
   pickerCustomInput: document.getElementById('pickerCustomInput'),
   historyModal: document.getElementById('historyModal'),
   historyList: document.getElementById('historyList'),
+  qrModal: document.getElementById('qrModal'),
   toast: document.getElementById('toast')
 };
 
@@ -1202,6 +1203,17 @@ document.getElementById('btnExportCsv').addEventListener('click', () => {
   a.download = `student_orders_${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
+});
+
+// QRコード表示モーダル
+document.getElementById('btnShowQr').addEventListener('click', () => {
+  els.qrModal.classList.remove('hidden');
+});
+
+els.qrModal.addEventListener('click', (e) => {
+  if (e.target === els.qrModal) {
+    els.qrModal.classList.add('hidden');
+  }
 });
 
 // モーダル閉じる共通処理

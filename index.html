@@ -23,6 +23,7 @@
       <button type="button" id="btnHistory" class="tool-btn">履歴 <span id="historyCount" class="count-pill">0</span></button>
     </div>
     <div class="toolbar-right">
+      <button type="button" id="btnShowQr" class="tool-btn">QRコード</button>
       <button type="button" id="btnPrint" class="tool-btn tool-btn-accent">印刷 / PDF</button>
     </div>
   </header>
@@ -218,6 +219,21 @@
         </div>
       </div>
       <div id="historyList" class="modal-body history-list"></div>
+    </div>
+  </div>
+
+  <!-- QRコード表示モーダル -->
+  <div id="qrModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-qr">
+      <div class="modal-header">
+        <h2>別のiPadで開く</h2>
+        <button type="button" class="modal-close" data-close="qrModal">✕</button>
+      </div>
+      <div class="modal-body qr-modal-body">
+        <img src="qr.svg" alt="学生服受注書PWAのQRコード" class="qr-image">
+        <p class="qr-url">https://coppercele.github.io/uniform-order-pwa/</p>
+        <p class="qr-guide">別のiPadのカメラで読み取って Safari で開き、<br>共有ボタン →「ホーム画面に追加」を行ってください。</p>
+      </div>
     </div>
   </div>
 

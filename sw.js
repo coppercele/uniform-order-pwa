@@ -1,11 +1,12 @@
-const CACHE_NAME = 'uniform-order-pwa-v13';
+const CACHE_NAME = 'uniform-order-pwa-v14';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './manifest.json',
-  './icon.svg'
+  './icon.svg',
+  './qr.svg'
 ];
 
 self.addEventListener('install', (event) => {
