@@ -1023,4 +1023,17 @@ html, body {
   .slip-table th {
     background: transparent !important;
   }
+
+  .slip-table th {
+    height: 32px;
+  }
+
+  .slip-table td,
+  .total-row td {
+    height: 50px;
+  }
+
+  .center-bottom-flags {
+    padding-top: 24px;
+  }
 }
