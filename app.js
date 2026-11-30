@@ -11,48 +11,10 @@ function coalesce(val, fallback) {
   return val !== null && val !== undefined ? val : fallback;
 }
 
-// 共通サイズ候補テンプレート
-const SIZE_PRESETS = {
-  blazer: ['JS', 'JM', 'SS', 'S', 'M', 'L', 'EL', 'BM', 'BL', 'BLL'],
-  skirt: ['W60', 'W63', 'W66', 'W69', 'W72', 'W75', 'W78', 'W80', 'W85', 'W90'],
-  skirtLength: ['51', '54', '57', '60'],
-  pants: ['W64', 'W67', 'W70', 'W73', 'W76', 'W79', 'W82', 'W85', 'W88', 'W92', 'W96', 'W100'],
-  shirt: ['JS', 'JM', 'SS', 'S', 'M', 'L', 'EL', 'BM', 'BL', 'BLL'],
-  gymWear: ['SS', 'S', 'M', 'L', 'LL', '3L', '4L', 'BL'],
-  shoes: ['21.0', '21.5', '22.0', '22.5', '23.0', '23.5', '24.0', '24.5', '25.0', '25.5', '26.0', '26.5', '27.0', '27.5', '28.0', '29.0', '30.0'],
-  accessory: ['S', 'M', 'L', 'LL']
-};
-
-// 商品定義（伝票上の並びと一致）
-const ITEM_DEFINITIONS = [
-  // 左列：冬服
-  { id: 'blazer', section: 'left-winter', name: 'ブレザー', defaultPrice: 24000, hint: '24000', sizes: SIZE_PRESETS.blazer },
-  { id: 'skirt', section: 'left-winter', name: 'スカート', defaultPrice: 17500, hint: '17500', sizes: SIZE_PRESETS.skirt, hemMode: 'select' },
-  { id: 'winterPants', section: 'left-winter', name: '冬ズボン', defaultPrice: 14500, hint: '14500', sizes: SIZE_PRESETS.pants, hemMode: 'number' },
-  { id: 'longShirt', section: 'left-winter', name: '長袖シャツ', defaultPrice: 3600, hint: '3600', sizes: SIZE_PRESETS.shirt },
-  { id: 'neckwear', section: 'left-winter', name: 'ネクタイ・リボン', defaultPrice: 2500, hint: '2500・2000', sizes: ['F'], isNeckwear: true },
-
-  // 左列：夏服
-  { id: 'summerShirt', section: 'left-summer', name: '半袖シャツ', defaultPrice: 3300, hint: '3300', sizes: SIZE_PRESETS.shirt },
-  { id: 'summerSkirt', section: 'left-summer', name: '夏スカート', defaultPrice: 17000, hint: '17000', sizes: SIZE_PRESETS.skirt, hemMode: 'select' },
-  { id: 'summerPants', section: 'left-summer', name: '夏ズボン', defaultPrice: 14000, hint: '14000', sizes: SIZE_PRESETS.pants },
-
-  // 中央列：体操服
-  { id: 'toreShirt', section: 'center', name: 'トレシャツ', defaultPrice: 0, hint: '', sizes: SIZE_PRESETS.gymWear },
-  { id: 'torePants', section: 'center', name: 'トレパン', defaultPrice: 0, hint: '', sizes: SIZE_PRESETS.gymWear },
-  { id: 'gymHalfShirt', section: 'center', name: '半袖シャツ', defaultPrice: 0, hint: '', sizes: SIZE_PRESETS.gymWear },
-  { id: 'shortPants', section: 'center', name: 'ショートパンツ', defaultPrice: 0, hint: '', sizes: SIZE_PRESETS.gymWear },
-  { id: 'gymShoes', section: 'center', name: '体育館シューズ', defaultPrice: 0, hint: '', sizes: SIZE_PRESETS.shoes, smallText: true },
-  { id: 'uwabaki', section: 'center', name: '上　履', defaultPrice: 0, hint: '', sizes: SIZE_PRESETS.shoes },
-  { id: 'slippers', section: 'center', name: 'スリッパ', defaultPrice: 0, hint: '', sizes: ['S', 'M', 'L', 'LL'] },
-
-  // 右列：小物
-  { id: 'hat', section: 'right', name: '帽　子', defaultPrice: 0, hint: '', sizes: SIZE_PRESETS.accessory, freeAmount: true },
-  { id: 'bag', section: 'right', name: 'バッグ', defaultPrice: 0, hint: '', sizes: ['F'], freeAmount: true },
-  { id: 'belt', section: 'right', name: '布ベルト革ベルト', defaultPrice: 1000, hint: '630・1550', sizes: ['F', 'L'], isBelt: true },
-  { id: 'badge', section: 'right', name: 'バッジ', defaultPrice: 1100, hint: '1100', sizes: ['F'] },
-  { id: 'helmet', section: 'right', name: 'ヘルメット', defaultPrice: 0, hint: '', sizes: ['M', 'L'], freeAmount: true }
-];
+const ITEM_DEF_MAP = ITEM_DEFINITIONS.reduce((acc, def) => {
+  acc[def.id] = def;
+  return acc;
+}, {});
 
 function isCommonItem(def) {
   return def.section === 'left-winter' || def.section === 'left-summer';
@@ -68,7 +30,7 @@ function buildDefaultCommonItems() {
     map[def.id] = {
       price: def.defaultPrice,
       sizes: [...def.sizes],
-      ...(def.isNeckwear ? { ribbonPrice: 2000 } : {})
+      ...(def.isNeckwear ? { ribbonPrice: coalesce(def.ribbonPrice, 2000) } : {})
     };
   });
   return map;
@@ -87,106 +49,12 @@ function buildDefaultSchoolItems(overrides = {}) {
   return map;
 }
 
-const DEFAULT_MASTERS = [
-  {
-    id: 'yukuhashi',
-    name: '行橋',
-    items: buildDefaultSchoolItems({
-      toreShirt: { price: 7800 },
-      torePants: { price: 4400 },
-      gymHalfShirt: { price: 4300 },
-      shortPants: { price: 2980 },
-      gymShoes: { price: 3670 },
-      uwabaki: { price: 1100 },
-      slippers: { price: 1780 },
-      belt: { price: 630, leatherPrice: 1550 }
-    })
-  },
-  {
-    id: 'izumi',
-    name: '泉',
-    items: buildDefaultSchoolItems({
-      toreShirt: { price: 5950 },
-      torePants: { price: 5750 },
-      gymHalfShirt: { price: 3100 },
-      shortPants: { price: 2500 },
-      gymShoes: { price: 3870 },
-      uwabaki: { price: 1100 },
-      slippers: { price: 1780 },
-      belt: { price: 630, leatherPrice: 1550 }
-    })
-  },
-  {
-    id: 'imamoto',
-    name: '今元',
-    items: buildDefaultSchoolItems({
-      toreShirt: { price: 5800 },
-      torePants: { price: 5100 },
-      gymHalfShirt: { price: 3950 },
-      shortPants: { price: 3670 },
-      gymShoes: { price: 3870 },
-      uwabaki: { price: 1100 },
-      slippers: { price: 1780 },
-      belt: { price: 630, leatherPrice: 1550 }
-    })
-  },
-  {
-    id: 'nagao',
-    name: '長峡',
-    items: buildDefaultSchoolItems({
-      toreShirt: { price: 5750 },
-      torePants: { price: 4550 },
-      gymHalfShirt: { price: 3250 },
-      shortPants: { price: 3250 },
-      gymShoes: { price: 3880 },
-      uwabaki: { price: 1100 },
-      slippers: { price: 1780 },
-      belt: { price: 630, leatherPrice: 1550 }
-    })
-  },
-  {
-    id: 'chukyo',
-    name: '中京',
-    items: buildDefaultSchoolItems({
-      toreShirt: { price: 6700 },
-      torePants: { price: 5700 },
-      gymHalfShirt: { price: 3600 },
-      shortPants: { price: 3200 },
-      gymShoes: { price: 3670 },
-      uwabaki: { price: 1100 },
-      slippers: { price: 1780 },
-      belt: { price: 630, leatherPrice: 1550 }
-    })
-  },
-  {
-    id: 'katsuyama',
-    name: '勝山',
-    items: buildDefaultSchoolItems({
-      toreShirt: { price: 6700 },
-      torePants: { price: 5290 },
-      gymHalfShirt: { price: 3630 },
-      shortPants: { price: 3780 },
-      gymShoes: { price: 3670 },
-      uwabaki: { price: 1100 },
-      slippers: { price: 1780 },
-      belt: { price: 630, leatherPrice: 1550 }
-    })
-  },
-  {
-    id: 'nakatsu',
-    name: '仲津',
-    items: buildDefaultSchoolItems({
-      toreShirt: { price: 5580 },
-      torePants: { price: 3760 },
-      gymHalfShirt: { price: 2540 },
-      shortPants: { price: 2630 },
-      gymShoes: { price: 3670 },
-      uwabaki: { price: 1100 },
-      slippers: { price: 1780 },
-      belt: { price: 630, leatherPrice: 1550 }
-    })
-  },
-];
+const commonItems = buildDefaultCommonItems();
+const masters = SCHOOL_MASTER_DATA.map((s) => ({
+  id: s.id,
+  name: s.name,
+  items: buildDefaultSchoolItems(s.prices)
+}));
 
 function createEmptyOrder(schoolId = 'yukuhashi') {
   const now = new Date();
@@ -195,8 +63,8 @@ function createEmptyOrder(schoolId = 'yukuhashi') {
     rows[def.id] = {
       size: '',
       qty: '',
-      unitPrice: null, // null のときは学校マスタ単価を使用
-      neckType: ''
+      amount: '',
+      unitPrice: null // null のときは学校マスタ単価を使用
     };
   });
 
@@ -212,9 +80,7 @@ function createEmptyOrder(schoolId = 'yukuhashi') {
     day: String(now.getDate()),
     graduation: '',
     payment: '',
-    neckType: '',
     neckTypes: [],
-    beltType: '',
     beltTypes: [],
     rightCustomName: '',
     rightCustomAmount: '',
@@ -223,8 +89,6 @@ function createEmptyOrder(schoolId = 'yukuhashi') {
   };
 }
 
-const commonItems = buildDefaultCommonItems();
-const masters = DEFAULT_MASTERS;
 let orders = loadOrders();
 let currentOrder = loadDraft() || createEmptyOrder((masters[0] && masters[0].id) || 'yukuhashi');
 let activePickerContext = null;
@@ -307,7 +171,7 @@ function getCurrentSchool() {
 }
 
 function getItemMaster(itemId, schoolId = currentOrder.schoolId) {
-  const def = ITEM_DEFINITIONS.find((d) => d.id === itemId);
+  const def = ITEM_DEF_MAP[itemId];
   if (def && isCommonItem(def)) {
     return commonItems[itemId];
   }
@@ -382,11 +246,31 @@ function getUnitPrice(itemId, order = currentOrder) {
   return Number(coalesce(masterItem && masterItem.price, 0));
 }
 
-function getRowTotal(itemId) {
-  const row = currentOrder.rows[itemId] || {};
+function getRowTotal(itemId, order = currentOrder) {
+  const row = (order && order.rows && order.rows[itemId]) || {};
+  const def = ITEM_DEF_MAP[itemId];
+  if (def && def.freeAmount) {
+    if (row.amount !== undefined && row.amount !== null && row.amount !== '') {
+      return Number(row.amount) || 0;
+    }
+    // 旧形式（qty=1, unitPrice）からの後方互換
+    const legacyQty = Number(row.qty) || 0;
+    if (legacyQty > 0 && row.unitPrice !== null && row.unitPrice !== undefined && row.unitPrice !== '') {
+      return legacyQty * (Number(row.unitPrice) || 0);
+    }
+    return 0;
+  }
   const qty = Number(row.qty) || 0;
   if (qty <= 0) return 0;
-  return qty * getUnitPrice(itemId);
+  return qty * getUnitPrice(itemId, order);
+}
+
+function calculateOrderGrandTotal(order = currentOrder) {
+  let total = Number(order && order.rightCustomAmount) || 0;
+  ITEM_DEFINITIONS.forEach((def) => {
+    total += getRowTotal(def.id, order);
+  });
+  return total;
 }
 
 function formatYen(num) {
@@ -488,10 +372,7 @@ function renderTotalRow(label, amount, colspan = 3) {
 }
 
 function updateGrandTotalDisplay() {
-  let grandTotal = Number(currentOrder.rightCustomAmount) || 0;
-  ITEM_DEFINITIONS.forEach((def) => {
-    grandTotal += getRowTotal(def.id);
-  });
+  const grandTotal = calculateOrderGrandTotal(currentOrder);
   const grandTotalEl = document.getElementById('grandTotalAmount');
   if (grandTotalEl) {
     grandTotalEl.textContent = formatYen(grandTotal);
@@ -585,7 +466,7 @@ function renderTablesAndTotals() {
         <td class="item-name-cell tap-cell" data-action="pick-qty" data-item-id="${def.id}">${def.name}${qtyBadge}</td>
         <td class="tap-cell price-cell ${total > 0 ? 'has-total' : ''}" data-action="edit-right-item" data-item-id="${def.id}">
           <span class="price-main">${formatYen(total)}</span>
-          <span class="price-hint">${def.hint || (unitPrice > 0 ? String(unitPrice) : '')}</span>
+          <span class="price-hint">${unitPrice > 0 ? String(unitPrice) : ''}</span>
         </td>
       `;
     }
@@ -605,7 +486,7 @@ function renderTablesAndTotals() {
   `;
   els.rightTableBody.appendChild(customTr);
 
-  const grandTotal = winterTotal + summerTotal + gymTotal + accessoriesTotal + customAmt;
+  const grandTotal = calculateOrderGrandTotal(currentOrder);
   const grandTotalRow = renderTotalRow('総　合　計', grandTotal, 1);
   const grandTotalCell = grandTotalRow.querySelector('.total-amount');
   if (grandTotalCell) {
@@ -629,10 +510,8 @@ function renderTablesAndTotals() {
       const amount = Number(normalized) || 0;
       if (itemId === '__custom__') {
         currentOrder.rightCustomAmount = amount > 0 ? String(amount) : '';
-      } else if (amount > 0) {
-        currentOrder.rows[itemId].unitPrice = amount;
-        currentOrder.rows[itemId].qty = '1';
       } else {
+        currentOrder.rows[itemId].amount = amount > 0 ? String(amount) : '';
         currentOrder.rows[itemId].unitPrice = null;
         currentOrder.rows[itemId].qty = '';
       }
@@ -884,8 +763,6 @@ function applyPickerValue(val) {
     }
   } else if (mode === 'qty') {
     currentOrder.rows[itemId].qty = val;
-  } else if (mode === 'price') {
-    currentOrder.rows[itemId].unitPrice = val === '' ? null : Number(val.replace(/,/g, ''));
   } else if (mode === 'right-qty-or-price') {
     // 右列は金額タップ時に数量1を自動セットしつつ単価変更もできる
     if (val === '') {
@@ -893,8 +770,6 @@ function applyPickerValue(val) {
     } else {
       currentOrder.rows[itemId].qty = val;
     }
-  } else if (mode === 'custom-amount') {
-    currentOrder.rightCustomAmount = val === '' ? '' : String(Number(val.replace(/,/g, '')) || 0);
   }
 
   saveDraft();
@@ -913,7 +788,6 @@ document.getElementById('orderSheet').addEventListener('click', (e) => {
       ? current.filter((v) => v !== selected)
       : [...current, selected];
     currentOrder.beltTypes = next;
-    currentOrder.beltType = next.join('・');
     if (next.length === 0) {
       currentOrder.rows.belt.qty = '';
     } else if (!currentOrder.rows.belt.qty) {
@@ -933,7 +807,6 @@ document.getElementById('orderSheet').addEventListener('click', (e) => {
       ? current.filter((v) => v !== selected)
       : [...current, selected];
     currentOrder.neckTypes = next;
-    currentOrder.neckType = next.join('・');
     if (next.length === 0) {
       currentOrder.rows.neckwear.qty = '';
     } else if (!currentOrder.rows.neckwear.qty) {
@@ -961,7 +834,7 @@ document.getElementById('orderSheet').addEventListener('click', (e) => {
 
   const action = cell.dataset.action;
   const itemId = cell.dataset.itemId;
-  const def = ITEM_DEFINITIONS.find((d) => d.id === itemId);
+  const def = ITEM_DEF_MAP[itemId];
 
   if (action === 'pick-size' && def) {
     const itemMaster = getItemMaster(itemId);
@@ -1010,14 +883,6 @@ document.getElementById('orderSheet').addEventListener('click', (e) => {
       currentValue: row.qty,
       itemId,
       mode: 'right-qty-or-price'
-    });
-  } else if (action === 'edit-custom-amount') {
-    openPicker({
-      title: `${currentOrder.rightCustomName || 'その他'} の金額（円）`,
-      options: ['500', '1000', '1500', '2000', '3000', '5000'],
-      currentValue: currentOrder.rightCustomAmount,
-      itemId: null,
-      mode: 'custom-amount'
     });
   }
 });
@@ -1184,21 +1049,7 @@ document.getElementById('btnExportCsv').addEventListener('click', () => {
   orders.forEach((ord) => {
     const foundSchool = masters.find((m) => m.id === ord.schoolId);
     const school = (foundSchool && foundSchool.name) || ord.customSchoolName || '';
-    let total = Number(ord.rightCustomAmount) || 0;
-    ITEM_DEFINITIONS.forEach((def) => {
-      const r = ord.rows ? ord.rows[def.id] : null;
-      const qty = Number(r && r.qty) || 0;
-      if (qty > 0) {
-        const mItem = getItemMaster(def.id, ord.schoolId);
-        const defaultUp = def.id === 'neckwear'
-          ? getNeckwearUnitPrice(ord)
-          : def.id === 'belt'
-            ? getBeltUnitPrice(ord)
-            : coalesce(mItem && mItem.price, def.defaultPrice);
-        const up = coalesce(r.unitPrice, defaultUp);
-        total += qty * Number(up || 0);
-      }
-    });
+    const total = calculateOrderGrandTotal(ord);
     const row = [
       ord.kata || '',
       ord.orderNo || '',

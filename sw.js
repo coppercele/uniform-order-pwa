@@ -1,8 +1,10 @@
-const CACHE_NAME = 'uniform-order-pwa-v23';
+// Network First のため通常修正時の CACHE_NAME 更新は不要。ASSETS にファイルを追加・削除したときのみ更新する。
+const CACHE_NAME = 'uniform-order-pwa-v24';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './data.js',
   './app.js',
   './manifest.json',
   './icon.svg',
