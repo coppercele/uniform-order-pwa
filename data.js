@@ -18,7 +18,7 @@ const SIZE_PRESETS = {
 // 商品定義（伝票上の並びと一致）
 const ITEM_DEFINITIONS = [
   // 左列：冬服（全校共通）
-  { id: 'blazer', section: 'left-winter', name: 'ブレザー', defaultPrice: 24000, sizes: SIZE_PRESETS.blazer },
+  { id: 'blazer', section: 'left-winter', name: 'ブレザー', defaultPrice: 24000, sizes: SIZE_PRESETS.blazer, hemMode: 'sleeve' },
   { id: 'skirt', section: 'left-winter', name: 'スカート', defaultPrice: 17500, sizes: SIZE_PRESETS.skirt, hemMode: 'select' },
   { id: 'winterPants', section: 'left-winter', name: '冬ズボン', defaultPrice: 14500, sizes: SIZE_PRESETS.pants, hemMode: 'number' },
   { id: 'longShirt', section: 'left-winter', name: '長袖シャツ', defaultPrice: 3600, sizes: SIZE_PRESETS.shirt },

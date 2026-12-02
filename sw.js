@@ -1,5 +1,5 @@
 // Network First のため通常修正時の CACHE_NAME 更新は不要。ASSETS にファイルを追加・削除したときのみ更新する。
-const CACHE_NAME = 'uniform-order-pwa-v24';
+const CACHE_NAME = 'uniform-order-pwa-v25';
 const ASSETS = [
   './',
   './index.html',
@@ -32,7 +32,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((response) => {
         if (response && response.status === 200 && response.type === 'basic') {
           const copy = response.clone();

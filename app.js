@@ -615,6 +615,7 @@ function buildSplitSection({
   inputId = '',
   inputType = 'text',
   inputMode = '',
+  allowNegative = false,
   showInput = false,
   onChange = () => { }
 }) {
@@ -635,7 +636,9 @@ function buildSplitSection({
     if (inputMode) input.inputMode = inputMode;
     if (inputType === 'number') {
       input.step = 'any';
-      input.min = '0';
+      if (!allowNegative) {
+        input.min = '0';
+      }
     }
     if (inputId) input.id = inputId;
     input.className = 'picker-split-input';
@@ -682,9 +685,13 @@ function buildSplitSection({
 
 function openWaistHemPicker({
   title,
+  waistLabel = 'ウエスト',
+  hemLabel = '裾',
+  hemPlaceholder = '数値を入力（例: 72）',
   waistOptions,
   hemOptions = [],
   hemNumericOnly = false,
+  hemAllowNegative = false,
   currentValue,
   itemId
 }) {
@@ -706,7 +713,7 @@ function openWaistHemPicker({
   els.pickerBody.innerHTML = '';
 
   const waistSection = buildSplitSection({
-    label: 'ウエスト',
+    label: waistLabel,
     options: waistOptions,
     initialValue: initialWaist,
     showInput: false,
@@ -717,20 +724,21 @@ function openWaistHemPicker({
 
   const hemSection = hemNumericOnly
     ? buildSplitSection({
-      label: '裾',
-      placeholder: '数値を入力（例: 72）',
+      label: hemLabel,
+      placeholder: hemPlaceholder,
       options: [],
       initialValue: initialHem,
       inputId: 'pickerHemInput',
       inputType: 'number',
       inputMode: 'decimal',
+      allowNegative: hemAllowNegative,
       showInput: true,
       onChange: (val) => {
         if (activePickerContext) activePickerContext.hem = val;
       }
     })
     : buildSplitSection({
-      label: '裾',
+      label: hemLabel,
       options: hemOptions,
       initialValue: initialHem,
       showInput: false,
@@ -854,6 +862,19 @@ document.getElementById('orderSheet').addEventListener('click', (e) => {
         waistOptions: itemSizes,
         hemOptions: [],
         hemNumericOnly: true,
+        currentValue: currentOrder.rows[itemId].size,
+        itemId
+      });
+    } else if (def.hemMode === 'sleeve') {
+      openWaistHemPicker({
+        title: `${def.name} のサイズ・袖補正を入力`,
+        waistLabel: 'サイズ',
+        hemLabel: '袖の補正値',
+        hemPlaceholder: '数値を入力（例: 2）',
+        waistOptions: itemSizes,
+        hemOptions: [],
+        hemNumericOnly: true,
+        hemAllowNegative: true,
         currentValue: currentOrder.rows[itemId].size,
         itemId
       });
