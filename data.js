@@ -83,8 +83,8 @@ const SCHOOL_MASTER_DATA = [
       toreShirt: { price: 5800 },
       torePants: { price: 5100 },
       gymHalfShirt: { price: 3950 },
-      shortPants: { price: 3670 },
-      gymShoes: { price: 3870 },
+      shortPants: { price: 3600 },
+      gymShoes: { price: 3670 },
       uwabaki: { price: 1100 },
       slippers: { price: 1780 },
       belt: { price: 630, leatherPrice: 1550 }
